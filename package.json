@@ -75,7 +75,7 @@
     "stylelint-config-standard-scss": "^18.0.0",
     "typescript": "~6.0.0",
     "typescript-eslint": "^8.73.0",
-    "vitest": "^5.1.1",
+    "vitest": "^5.1.2",
     "wrangler": "4.166.0"
   },
   "overrides": {
