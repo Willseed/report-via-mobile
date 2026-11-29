@@ -65,7 +65,7 @@
     "@angular/compiler-cli": "22.3.0",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.65.1",
-    "@vitest/coverage-v8": "^5.1.1",
+    "@vitest/coverage-v8": "^5.1.2",
     "angular-eslint": "22.8.0",
     "eslint": "^10.15.0",
     "fast-check": "^4.11.0",
