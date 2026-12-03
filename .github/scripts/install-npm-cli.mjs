@@ -11,8 +11,8 @@ import { fileURLToPath } from 'node:url';
 // spec differs from a direct dependency, so the manifest pins the patched ranges
 // and the check below keeps every other dependency identical to the CLI archive.
 const patchedRuntimeDependencies = {
-  glob: { upstream: '^13.0.6', patched: '^14.0.4' },
-  minimatch: { upstream: '^10.2.5', patched: '^11.0.5' },
+  glob: { upstream: '^13.0.6', patched: '^14.0.7' },
+  minimatch: { upstream: '^10.2.5', patched: '^11.0.10' },
 };
 
 export function expectedManifestDependency(name, upstreamRange) {

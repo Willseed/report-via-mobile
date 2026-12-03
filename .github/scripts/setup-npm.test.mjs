@@ -231,8 +231,8 @@ test('rejects changed runtime archives before attempting to install the CLI sour
 });
 
 test('pins the patched glob and minimatch ranges for the reviewed npm CLI', () => {
-  assert.equal(expectedManifestDependency('glob', '^13.0.6'), '^14.0.4');
-  assert.equal(expectedManifestDependency('minimatch', '^10.2.5'), '^11.0.5');
+  assert.equal(expectedManifestDependency('glob', '^13.0.6'), '^14.0.7');
+  assert.equal(expectedManifestDependency('minimatch', '^10.2.5'), '^11.0.10');
   assert.equal(expectedManifestDependency('tar', '^7.5.22'), '^7.5.22');
   assert.throws(
     () => expectedManifestDependency('glob', '^14.0.0'),
