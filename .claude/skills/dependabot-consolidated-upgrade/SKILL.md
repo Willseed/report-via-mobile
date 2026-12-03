@@ -28,6 +28,29 @@ Dependabot 每週（週一 02:00 Asia/Taipei）為本專案開出多個獨立升
 | `typescript-eslint` / `eslint` | peer 允許 ^8.57.0 \|\| ^9 \|\| ^10，可獨立升。 |
 | `@playwright/test` 與 `playwright` | 兩個 devDeps 都存在，版本要保持一致。 |
 
+### 修補版與呼叫端不相容時，alert 仍須關閉
+
+advisory 的 `first_patched_version` 若是 breaking major，而鎖定的上游仍宣告易受影響範圍，且呼叫端依賴舊 API，則**不要**為了讓 `npm audit` 變 0 而升上該 major。這種 alert 也不能留在 `open`，也不能只寫在 PR 說明裡。
+
+1. 查最新上游是否已宣告修補範圍（工具鏈要查 npm CLI 壓縮檔內的 `dependencies`，不只查 `npm view npm version`）。已宣告就一起升，並跑 `.github/scripts/setup-npm.test.mjs`。
+2. 尚未宣告時，manifest 維持上游範圍，lockfile 只解析到該範圍內最新版。
+3. 立刻 dismiss，不要等合併：
+
+```bash
+gh api --method PATCH "repos/Willseed/report-via-mobile/dependabot/alerts/<number>" \
+  -f state=dismissed \
+  -f dismissed_reason=tolerable_risk \
+  -f dismissed_comment='<呼叫端、上游版本限制、重新打開條件>'
+```
+
+4. 修補版仍落在現有 major，或落在 `patchedRuntimeDependencies` 已審查的 major 內時，必須抬高該 pin 與 lockfile。這類 alert **不可** dismiss；它們在彙總 PR 合併後由 Dependabot 自動關閉。
+
+目前只有工具鏈 `tar` 適用第 2–3 步：
+
+| 套件 | 不能跟著修補版走的原因 | 重新打開條件 |
+|------|------------------------|--------------|
+| 工具鏈 `tar` | advisory 要求 `>= 8`。8.x 的 `tar.x` / `tar.t` / `tar.extract` 回傳 Promise，不再是 Minipass stream。`install-npm-cli.mjs`、pacote `fetcher.js`、npm CLI `lib/utils/tar.js`、node-gyp 都把回傳值當 stream。npm 12.2.3 仍宣告 `tar@^7.5.22`；manifest 改掉這個範圍會讓 CLI 身分檢查失敗。 | npm CLI 的 `dependencies.tar` 改成相容的 8.x 範圍，且上列呼叫端已改用該 API |
+
 ### Angular 小版升級可能觸發的全域型別衝突
 Angular 22.3 起在 `@angular/core` 內建 WebMCP 規格全域型別（`types/core.d.ts` → `third_party/webmcp-types`），對 `Document.modelContext` 做 `readonly modelContext?: WebMCP.ModelContext` 宣告。若專案端 `declare global` 重複宣告同名屬性，會出現 TS2687（modifiers 不同）與 TS2717（型別不同）。處理方式見以下升級步驟第 6 步。
 
@@ -39,8 +62,10 @@ Angular 22.3 起在 `@angular/core` 內建 WebMCP 規格全域型別（`types/co
 git pull --ff-only origin main
 gh pr list --json number,title,headRefName,state --search "author:app/dependabot"
 
-# 檢查漏洞（無漏洞時略過漏洞段落）
-gh api "repos/Willseed/report-via-mobile/dependabot/alerts?state=open" --jq 'length'
+# 列出未關閉的 Dependabot alerts。有 alert 就必須在本輪關閉：
+# 修補版相容則升級；不相容則依「修補版與呼叫端不相容」dismiss，不可留 open。
+gh api "repos/Willseed/report-via-mobile/dependabot/alerts?state=open" \
+  --jq '.[] | {number, package: .security_vulnerability.package.name, manifest: .dependency.manifest_path, patched: .security_vulnerability.first_patched_version.identifier}'
 npm audit --omit=dev   # 根 manifest
 npm audit              # 含 dev
 cd .github/npm && npm audit   # 工具鏈 manifest
@@ -86,7 +111,7 @@ npm run lint          # ESLint
 npm run lint:styles   # Stylelint（stylelint 升 major 後尤其重要）
 npx ng test           # Vitest + jsdom（須為 0 失敗）
 npm run build         # production build；budget 警告可接受、Error 不可
-npm audit             # 三個 manifest 均需 0 vulnerabilities
+npm audit             # 根目錄兩個 audit 須為 0。工具鏈只允許「修補版與呼叫端不相容」表中的套件
 ```
 
 ### 8. Actions SHA pin 升級（若有 Dependabot Actions PR）
@@ -103,6 +128,7 @@ git show origin/<dependabot-branch>:<workflow-path> | grep "uses:"   # 取新 SH
 
 ## 驗收標準
 - 一個彙總 PR 覆蓋全部開放的 Dependabot PR。
-- lint / lint:styles / ng test / build / npm audit 全綠。
+- lint / lint:styles / ng test / build 全綠。根目錄 `npm audit` 為 0。
+- 不相容 major 的 Dependabot alerts 在開 PR 時已是 `dismissed` / `tolerable_risk`。相容修補（含工具鏈 `glob`、`minimatch`）不可 dismiss，合併後確認它們自動關閉，且 `state=open` 為 0。
 - Actions 仍為 SHA pin 格式。
 - 工作樹乾淨、無殘留 stash。
