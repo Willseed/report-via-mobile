@@ -34,7 +34,7 @@ advisory 的 `first_patched_version` 若是 breaking major，而鎖定的上游�
 
 1. 查最新上游是否已宣告修補範圍（工具鏈要查 npm CLI 壓縮檔內的 `dependencies`，不只查 `npm view npm version`）。已宣告就一起升，並跑 `.github/scripts/setup-npm.test.mjs`。
 2. 尚未宣告時，manifest 維持上游範圍，lockfile 只解析到該範圍內最新版。
-3. 立刻 dismiss，不要等合併：
+3. 立刻 dismiss，不要等合併。做完再查一次 `state=open`。重新掃描會為同一個套件開出新的 alert 編號，舊編號的 dismiss 不會涵蓋它們：
 
 ```bash
 gh api --method PATCH "repos/Willseed/report-via-mobile/dependabot/alerts/<number>" \
