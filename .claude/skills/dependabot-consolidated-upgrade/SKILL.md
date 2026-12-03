@@ -124,11 +124,12 @@ git show origin/<dependabot-branch>:<workflow-path> | grep "uses:"   # 取新 SH
 ### 9. Commit、Push、開彙總 PR
 - Commit message：`chore(deps): 彙總 Dependabot 套件升級並升級安全動作`，列出各家族版本變化與被取代的 PR 編號，結尾加 `Supersedes #660 ... #670`。
 - PR body 用 `.github/pull_request_template.md` 原樣結構，Change type 勾 **Security or dependency update**，Validation 逐項附結果（指令 + 通過/失敗，不可只列指令），Related issue 註明 Supersedes 的 PR。
-- 合併後 Dependabot 會自動關閉被取代的舊 PR；確認無殘留。
+- 合併後立刻列出仍開放的 PR。被取代的 Dependabot PR 常常不會自己關。先在每個 PR 留言 `@dependabot rebase`；數分鐘後仍開著就 `gh pr close`，註明已被哪個彙總 PR 合併。不要留到下一次排程。
+- 相容修補的 alerts 可能在 dependency graph 已是修補版之後仍顯示舊的 `version_requirement`。公開 API 不能把 alert 標成 fixed，也不要因此 dismiss。到 Security → Dependabot alerts 選 **Refresh Dependabot alerts**（每個倉庫每小時一次），再確認 `state=open` 為 0。
 
 ## 驗收標準
 - 一個彙總 PR 覆蓋全部開放的 Dependabot PR。
 - lint / lint:styles / ng test / build 全綠。根目錄 `npm audit` 為 0。
-- 不相容 major 的 Dependabot alerts 在開 PR 時已是 `dismissed` / `tolerable_risk`。相容修補（含工具鏈 `glob`、`minimatch`）不可 dismiss，合併後確認它們自動關閉，且 `state=open` 為 0。
+- 不相容 major 的 Dependabot alerts 在開 PR 時已是 `dismissed` / `tolerable_risk`。相容修補（含工具鏈 `glob`、`minimatch`）不可 dismiss。合併並重新整理 alerts 後，`state=open` 為 0，被取代的 Dependabot PR 也是 0。
 - Actions 仍為 SHA pin 格式。
 - 工作樹乾淨、無殘留 stash。
