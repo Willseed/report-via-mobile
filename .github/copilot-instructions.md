@@ -26,7 +26,7 @@
 - **Standalone components** — No NgModules. Components declare `imports: []` directly in `@Component()`.
 - **Signals for state** — Use `signal()` and `computed()` for reactive state. Avoid RxJS subjects in components. Use `toSignal()` if bridging an Observable to a signal is needed (currently unused in the codebase).
 - **Zoneless-first** — Angular 22 should be treated as zoneless-first. Avoid assumptions that ZoneJS is present, and prefer Angular reactivity/render APIs over zone-stability hooks.
-- **Routing** — Configured in `src/app/app.routes.ts` using `HashLocationStrategy` (required for GitHub Pages). `SmsForm` is loaded directly. `ConfirmDialog` is lazy-loaded at call-site via dynamic `import()`.
+- **Routing** — Configured in `src/app/app.routes.ts` using `HashLocationStrategy` (required for GitHub Pages). `SmsForm` is lazy-loaded with `loadComponent()`. `ConfirmDialog`, Material dialog, and snack bar load at call-site via dynamic `import()`.
 - **Services** — Dependency injection via `inject()`.
 - **Material 3** — Angular Material components with CSS custom properties theming.
 - **i18n** — All user-facing strings live in `src/app/i18n/zh-TW.ts`; import `ZH_TW` where needed.
@@ -94,8 +94,8 @@ App (app.ts)
 - **Avoid:** Hard-coded Chinese or English labels in templates
 
 ### Bundle Size
-- **Production warning:** 750kB
-- **Production error:** 1MB
+- **Production warning:** 500kB
+- **Production error:** 500kB
 - **Component style warning:** 4kB
 - **Component style error:** 8kB
 

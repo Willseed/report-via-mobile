@@ -1,5 +1,4 @@
-import { Injectable, inject, signal, type Signal } from '@angular/core';
-import { MatDialog } from '@angular/material/dialog';
+import { Injectable, Injector, inject, signal, type Signal } from '@angular/core';
 import { ZH_TW } from '../i18n';
 import { SmsService } from '../sms.service';
 import type { ConfirmDialogData } from '../sms-form/confirm-dialog';
@@ -10,7 +9,7 @@ type ConfirmDialogComponent = typeof import('../sms-form/confirm-dialog').Confir
 @Injectable({ providedIn: 'root' })
 export class SmsSubmissionService {
   private readonly smsService = inject(SmsService);
-  private readonly dialog = inject(MatDialog);
+  private readonly injector = inject(Injector);
   private readonly draft = inject(ReportDraftService);
 
   readonly isDesktop: Signal<boolean> = signal(this.smsService.isDesktop()).asReadonly();
@@ -36,12 +35,12 @@ export class SmsSubmissionService {
   }
 
   async confirmDraft(data: ConfirmDialogData): Promise<boolean> {
-    const ConfirmDialog = await this.loadConfirmDialog();
-    if (!ConfirmDialog) return false;
+    const loaded = await this.loadDialog();
+    if (!loaded) return false;
 
     return (await new Promise<boolean | undefined>((resolve) => {
-      this.dialog
-        .open(ConfirmDialog, { data, width: '92vw', maxWidth: '400px' })
+      loaded.dialog
+        .open(loaded.component, { data, width: '92vw', maxWidth: '400px' })
         .afterClosed()
         .subscribe({
           next: resolve,
@@ -64,9 +63,16 @@ export class SmsSubmissionService {
     );
   }
 
-  private async loadConfirmDialog(): Promise<ConfirmDialogComponent | null> {
+  private async loadDialog(): Promise<{
+    component: ConfirmDialogComponent;
+    dialog: import('@angular/material/dialog').MatDialog;
+  } | null> {
     try {
-      return (await import('../sms-form/confirm-dialog')).ConfirmDialog;
+      const [{ ConfirmDialog }, { MatDialog }] = await Promise.all([
+        import('../sms-form/confirm-dialog'),
+        import('@angular/material/dialog'),
+      ]);
+      return { component: ConfirmDialog, dialog: this.injector.get(MatDialog) };
     } catch {
       globalThis.alert(ZH_TW.smsForm.chunkLoadError);
       return null;

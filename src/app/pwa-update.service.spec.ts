@@ -59,7 +59,7 @@ describe('PwaUpdateService', () => {
     expect(service).toBeTruthy();
   });
 
-  it('should show snackbar when VERSION_READY event fires', () => {
+  it('should show snackbar when VERSION_READY event fires', async () => {
     const { service, versionUpdates$, snackBarSpy } = setupPwaUpdateService();
     service.init();
 
@@ -69,19 +69,22 @@ describe('PwaUpdateService', () => {
       latestVersion: { hash: 'def' },
     });
 
-    expect(snackBarSpy.open).toHaveBeenCalledWith('有新版本可用', '更新', { duration: 0 });
+    await vi.waitFor(() => {
+      expect(snackBarSpy.open).toHaveBeenCalledWith('有新版本可用', '更新', { duration: 0 });
+    });
   });
 
-  it('should not show snackbar for non-VERSION_READY events', () => {
+  it('should not show snackbar for non-VERSION_READY events', async () => {
     const { service, versionUpdates$, snackBarSpy } = setupPwaUpdateService();
     service.init();
 
     versionUpdates$.next({ type: 'VERSION_DETECTED', version: { hash: 'def' } });
+    await settleLazySnackBar();
 
     expect(snackBarSpy.open).not.toHaveBeenCalled();
   });
 
-  it('should not subscribe when SwUpdate is disabled', () => {
+  it('should not subscribe when SwUpdate is disabled', async () => {
     const { service, versionUpdates$, snackBarSpy } = setupPwaUpdateService({ isEnabled: false });
     service.init();
 
@@ -90,11 +93,12 @@ describe('PwaUpdateService', () => {
       currentVersion: { hash: 'abc' },
       latestVersion: { hash: 'def' },
     });
+    await settleLazySnackBar();
 
     expect(snackBarSpy.open).not.toHaveBeenCalled();
   });
 
-  it('shows an error when a new version cannot be installed', () => {
+  it('shows an error when a new version cannot be installed', async () => {
     const { service, versionUpdates$, snackBarSpy } = setupPwaUpdateService();
     service.init();
 
@@ -104,15 +108,17 @@ describe('PwaUpdateService', () => {
       error: 'hash mismatch',
     });
 
-    expect(snackBarSpy.open).toHaveBeenCalledWith(
-      '新版本安裝失敗，請稍後重新整理頁面再試',
-      '',
-      { duration: 5000 },
-    );
+    await vi.waitFor(() => {
+      expect(snackBarSpy.open).toHaveBeenCalledWith(
+        '新版本安裝失敗，請稍後重新整理頁面再試',
+        '',
+        { duration: 5000 },
+      );
+    });
   });
 
   it('should call activateUpdate on snackbar action', async () => {
-    const { service, versionUpdates$, snackBarAction$, activateUpdateSpy } =
+    const { service, versionUpdates$, snackBarSpy, snackBarAction$, activateUpdateSpy } =
       setupPwaUpdateService();
     service.init();
 
@@ -120,6 +126,9 @@ describe('PwaUpdateService', () => {
       type: 'VERSION_READY',
       currentVersion: { hash: 'abc' },
       latestVersion: { hash: 'def' },
+    });
+    await vi.waitFor(() => {
+      expect(snackBarSpy.open).toHaveBeenCalled();
     });
 
     snackBarAction$.next();
@@ -139,6 +148,9 @@ describe('PwaUpdateService', () => {
       currentVersion: { hash: 'abc' },
       latestVersion: { hash: 'def' },
     });
+    await vi.waitFor(() => {
+      expect(snackBarSpy.open).toHaveBeenCalled();
+    });
 
     snackBarAction$.next();
     await vi.waitFor(() => {
@@ -148,14 +160,21 @@ describe('PwaUpdateService', () => {
     });
   });
 
-  it('should show snackbar on unrecoverable state', () => {
+  it('should show snackbar on unrecoverable state', async () => {
     const { service, unrecoverable$, snackBarSpy } = setupPwaUpdateService();
     service.init();
 
     unrecoverable$.next({ type: 'UNRECOVERABLE_STATE', reason: 'hash mismatch' });
 
-    expect(snackBarSpy.open).toHaveBeenCalledWith('應用程式發生錯誤，將重新載入', '', {
-      duration: 3000,
+    await vi.waitFor(() => {
+      expect(snackBarSpy.open).toHaveBeenCalledWith('應用程式發生錯誤，將重新載入', '', {
+        duration: 3000,
+      });
     });
   });
 });
+
+async function settleLazySnackBar(): Promise<void> {
+  await import('@angular/material/snack-bar');
+  await new Promise((resolve) => setTimeout(resolve, 0));
+}
