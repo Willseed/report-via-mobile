@@ -1,5 +1,4 @@
-import { DestroyRef, inject, Injectable, signal } from '@angular/core';
-import { MatSnackBar } from '@angular/material/snack-bar';
+import { DestroyRef, inject, Injectable, Injector, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { fromEvent, take } from 'rxjs';
 import { ZH_TW } from './i18n';
@@ -10,7 +9,7 @@ interface BeforeInstallPromptEvent extends Event {
 
 @Injectable({ providedIn: 'root' })
 export class PwaInstallService {
-  private readonly snackBar = inject(MatSnackBar);
+  private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
 
   private readonly deferredPrompt = signal<BeforeInstallPromptEvent | null>(null);
@@ -22,10 +21,11 @@ export class PwaInstallService {
       .subscribe((event) => {
         event.preventDefault();
         this.deferredPrompt.set(event);
-        const snackBarRef = this.snackBar.open(ZH_TW.pwa.installPrompt, ZH_TW.pwa.installAction, {
-          duration: 8000,
-        });
-        snackBarRef.onAction().pipe(take(1)).subscribe(() => void this.promptInstall());
+        void this.openSnackBar(ZH_TW.pwa.installPrompt, ZH_TW.pwa.installAction, 8000).then(
+          (snackBarRef) => {
+            snackBarRef?.onAction().pipe(take(1)).subscribe(() => void this.promptInstall());
+          },
+        );
       });
   }
 
@@ -39,5 +39,12 @@ export class PwaInstallService {
       // Browser rejected the install prompt
     }
     this.deferredPrompt.set(null);
+  }
+
+  private openSnackBar(message: string, action: string, duration: number) {
+    return import('@angular/material/snack-bar').then(({ MatSnackBar }) => {
+      if (this.destroyRef.destroyed) return null;
+      return this.injector.get(MatSnackBar).open(message, action, { duration });
+    });
   }
 }

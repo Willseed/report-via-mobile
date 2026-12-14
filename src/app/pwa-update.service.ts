@@ -1,6 +1,5 @@
-import { DestroyRef, inject, Injectable } from '@angular/core';
+import { DestroyRef, inject, Injectable, Injector } from '@angular/core';
 import { SwUpdate, VersionReadyEvent } from '@angular/service-worker';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { filter, take } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ZH_TW } from './i18n';
@@ -8,7 +7,7 @@ import { ZH_TW } from './i18n';
 @Injectable({ providedIn: 'root' })
 export class PwaUpdateService {
   private readonly swUpdate = inject(SwUpdate);
-  private readonly snackBar = inject(MatSnackBar);
+  private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
 
   init(): void {
@@ -20,12 +19,13 @@ export class PwaUpdateService {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe(() => {
-        const snackBarRef = this.snackBar.open(ZH_TW.pwa.updateAvailable, ZH_TW.pwa.updateAction, {
-          duration: 0,
-        });
-        snackBarRef.onAction().pipe(take(1)).subscribe(() => {
-          this.activateUpdate();
-        });
+        void this.openSnackBar(ZH_TW.pwa.updateAvailable, ZH_TW.pwa.updateAction, 0).then(
+          (snackBarRef) => {
+            snackBarRef?.onAction().pipe(take(1)).subscribe(() => {
+              this.activateUpdate();
+            });
+          },
+        );
       });
 
     this.swUpdate.versionUpdates
@@ -34,13 +34,13 @@ export class PwaUpdateService {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe(() => {
-        this.snackBar.open(ZH_TW.pwa.updateInstallFailed, '', { duration: 5000 });
+        void this.openSnackBar(ZH_TW.pwa.updateInstallFailed, '', 5000);
       });
 
     this.swUpdate.unrecoverable
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
-        this.snackBar.open(ZH_TW.pwa.unrecoverableError, '', { duration: 3000 });
+        void this.openSnackBar(ZH_TW.pwa.unrecoverableError, '', 3000);
         setTimeout(() => { location.reload(); }, 3000);
       });
   }
@@ -51,6 +51,15 @@ export class PwaUpdateService {
       .then(() => {
         location.reload();
       })
-      .catch(() => this.snackBar.open(ZH_TW.pwa.updateFailed, '', { duration: 5000 }));
+      .catch(() => {
+        void this.openSnackBar(ZH_TW.pwa.updateFailed, '', 5000);
+      });
+  }
+
+  private openSnackBar(message: string, action: string, duration: number) {
+    return import('@angular/material/snack-bar').then(({ MatSnackBar }) => {
+      if (this.destroyRef.destroyed) return null;
+      return this.injector.get(MatSnackBar).open(message, action, { duration });
+    });
   }
 }

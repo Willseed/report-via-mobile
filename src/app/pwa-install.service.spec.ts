@@ -31,7 +31,7 @@ describe('PwaInstallService', () => {
     expect(service.canInstall()).toBeNull();
   });
 
-  it('should capture beforeinstallprompt event and show snackbar', () => {
+  it('should capture beforeinstallprompt event and show snackbar', async () => {
     service.init();
 
     const mockEvent = new Event('beforeinstallprompt') as Event & {
@@ -45,8 +45,10 @@ describe('PwaInstallService', () => {
 
     expect(preventDefaultSpy).toHaveBeenCalled();
     expect(service.canInstall()).toBeTruthy();
-    expect(snackBarSpy.open).toHaveBeenCalledWith('可將此應用安裝至主畫面', '安裝', {
-      duration: 8000,
+    await vi.waitFor(() => {
+      expect(snackBarSpy.open).toHaveBeenCalledWith('可將此應用安裝至主畫面', '安裝', {
+        duration: 8000,
+      });
     });
   });
 

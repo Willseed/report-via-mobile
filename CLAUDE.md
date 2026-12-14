@@ -20,7 +20,7 @@ Mobile-first Angular 21 application for reporting traffic violations via SMS. Us
 
 - **Standalone components** — no NgModules. Components use `imports: []` directly in `@Component()`.
 - **Signals** for reactive state (`signal()`, `computed()`), not RxJS subjects for component state.
-- **Routing** configured in `app.routes.ts` with hash location strategy. `SmsForm` is loaded directly (not lazy-loaded). `ConfirmDialog` is lazy-loaded at call-site via dynamic `import()`.
+- **Routing** configured in `app.routes.ts` with hash location strategy. `SmsForm` is lazy-loaded with `loadComponent()`. `ConfirmDialog`, Material dialog, and snack bar load at call-site via dynamic `import()`.
 - **SCSS** with Angular Material 3 theming (magenta/violet palette) via CSS custom properties.
 - **Vitest** replaces Karma/Jasmine — tests use `describe`/`it`/`expect` with `TestBed`.
 - **Playwright** for e2e tests (`e2e/` directory, `npm run e2e`).
@@ -66,7 +66,7 @@ Mobile-first Angular 21 application for reporting traffic violations via SMS. Us
 - Component selector prefix: `app-`
 - Prettier: 100 char width, single quotes, angular HTML parser
 - 2-space indentation (editorconfig)
-- Production bundle budgets: 750kB warning, 1MB error (component style: 4kB warning, 8kB error)
+- Production bundle budgets: 500kB warning, 500kB error (component style: 4kB warning, 8kB error)
 - All user-facing UI text must be in Traditional Chinese (zh_TW) — add strings to `src/app/i18n/zh-TW.ts`
 - Commit messages in Traditional Chinese following Conventional Commits format (feat, fix, refactor, test, ci, docs)
 - Package manager: `npm` (Node.js LTS from `.nvmrc`, npm version from `package.json`)
