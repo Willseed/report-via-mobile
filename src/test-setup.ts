@@ -1,10 +1,6 @@
-function getGlobalValue<K extends keyof typeof globalThis>(
-  key: K,
-): (typeof globalThis)[K] | undefined {
-  return Reflect.get(globalThis, key) as (typeof globalThis)[K] | undefined;
-}
+function installObserver(): void {
+  if (typeof globalThis.IntersectionObserver === 'function') return;
 
-if (getGlobalValue('IntersectionObserver') === undefined) {
   class IntersectionObserver {
     observe(): void {
       // no-op for tests
@@ -23,74 +19,41 @@ if (getGlobalValue('IntersectionObserver') === undefined) {
     IntersectionObserver as unknown as typeof globalThis.IntersectionObserver;
 }
 
-function getStoredValue(store: Map<string, string>, key: string): string | null {
-  const value = store.get(key);
-  return value ?? null;
-}
-
-function getKeyAtIndex(store: Map<string, string>, index: number): string | null {
-  let currentIndex = 0;
-  for (const key of store.keys()) {
-    if (currentIndex === index) {
-      return key;
-    }
-
-    currentIndex += 1;
+function installStorage(key: 'localStorage' | 'sessionStorage'): void {
+  const current = globalThis[key];
+  if (
+    current &&
+    typeof current.getItem === 'function' &&
+    typeof current.setItem === 'function' &&
+    typeof current.clear === 'function'
+  ) {
+    return;
   }
 
-  return null;
-}
-
-function createTestStorage(store: Map<string, string>): Storage {
-  return {
+  const store = new Map<string, string>();
+  const storage: Storage = {
     get length() {
       return store.size;
     },
     clear() {
       store.clear();
     },
-    getItem(key: string) {
-      return getStoredValue(store, key);
+    getItem(name) {
+      return store.get(name) ?? null;
     },
-    key(index: number) {
-      return getKeyAtIndex(store, index);
+    key(index) {
+      return [...store.keys()][index] ?? null;
     },
-    removeItem(key: string) {
-      store.delete(key);
+    removeItem(name) {
+      store.delete(name);
     },
-    setItem(key: string, value: string) {
-      store.set(key, String(value));
+    setItem(name, value) {
+      store.set(name, String(value));
     },
   };
+  Object.defineProperty(globalThis, key, { configurable: true, value: storage });
 }
 
-const globalLocalStorage = getGlobalValue('localStorage');
-const needsLocalStorage =
-  globalLocalStorage === undefined ||
-  typeof globalLocalStorage.getItem !== 'function' ||
-  typeof globalLocalStorage.setItem !== 'function' ||
-  typeof globalLocalStorage.clear !== 'function';
-
-if (needsLocalStorage) {
-  const store = new Map<string, string>();
-
-  Object.defineProperty(globalThis, 'localStorage', {
-    value: createTestStorage(store),
-    configurable: true,
-  });
-}
-
-const globalSessionStorage = getGlobalValue('sessionStorage');
-const needsSessionStorage =
-  globalSessionStorage === undefined ||
-  typeof globalSessionStorage.getItem !== 'function' ||
-  typeof globalSessionStorage.setItem !== 'function' ||
-  typeof globalSessionStorage.clear !== 'function';
-if (needsSessionStorage) {
-  const store = new Map<string, string>();
-
-  Object.defineProperty(globalThis, 'sessionStorage', {
-    value: createTestStorage(store),
-    configurable: true,
-  });
-}
+installObserver();
+installStorage('localStorage');
+installStorage('sessionStorage');

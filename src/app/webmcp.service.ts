@@ -72,7 +72,7 @@ export interface WebMcpToolDefinition {
   readonly name: string;
   readonly description: string;
   readonly inputSchema: JsonSchemaObject;
-  readonly execute: (input?: unknown) => WebMcpToolResult | Promise<WebMcpToolResult>;
+  readonly execute: (input?: unknown) => unknown;
 }
 
 declare global {
@@ -104,60 +104,6 @@ interface WebMcpFailure {
   readonly opened?: false;
   readonly warnings?: readonly string[];
 }
-
-export interface ListViolationTypesResult {
-  readonly ok: true;
-  readonly violationTypes: readonly string[];
-  readonly districts: readonly string[];
-  readonly constraints: {
-    readonly addressMaxLength: number;
-    readonly licensePlateMaxLength: number;
-    readonly maxPlates: number;
-    readonly violationMaxLength: number;
-    readonly customViolationsAllowed: true;
-  };
-}
-
-export interface LookupStationResult {
-  readonly ok: true;
-  readonly source: StationSource;
-  readonly station: StationData;
-  readonly addressMatchedStation?: StationData | null;
-  readonly districtMismatch?: boolean;
-  readonly address?: string;
-}
-
-export interface SetReportFormResult {
-  readonly ok: true;
-  readonly form: FormData;
-  readonly changed: readonly string[];
-}
-
-export interface PreviewSmsResult {
-  readonly ok: true;
-  readonly to: string;
-  readonly body: string;
-  readonly station: StationData;
-  readonly warnings: readonly string[];
-}
-
-export interface OpenSmsComposerResult {
-  readonly ok: true;
-  readonly opened: boolean;
-  readonly to: string;
-  readonly body: string;
-  readonly station: StationData;
-  readonly warnings: readonly string[];
-  readonly reason?: 'composer_open_failed' | 'draft_changed' | 'user_confirmation_required';
-}
-
-export type WebMcpToolResult =
-  | ListViolationTypesResult
-  | LookupStationResult
-  | SetReportFormResult
-  | PreviewSmsResult
-  | OpenSmsComposerResult
-  | WebMcpFailure;
 
 type WebMcpInputKey = 'address' | 'district' | 'lat' | 'lng' | 'plates' | 'violation';
 
@@ -197,6 +143,26 @@ function isModelContext(input: unknown): input is RuntimeModelContext {
 
 function isDistrict(value: string): value is District {
   return DISTRICT_VALUES.includes(value as District);
+}
+
+function emptySchema(): JsonSchemaObject {
+  return { type: 'object', properties: {}, additionalProperties: false };
+}
+
+function textProp(
+  description: string,
+  extra: Omit<JsonSchemaProperty, 'type' | 'description'> = {},
+): JsonSchemaProperty {
+  return { type: 'string', description, ...extra };
+}
+
+function tool(
+  name: string,
+  description: string,
+  inputSchema: JsonSchemaObject,
+  execute: (input?: unknown) => unknown,
+): WebMcpToolDefinition {
+  return { name, description, inputSchema, execute };
 }
 
 @Injectable({ providedIn: 'root' })
@@ -254,34 +220,27 @@ export class WebMcpService implements OnDestroy {
   }
 
   private createTools(): WebMcpToolDefinition[] {
+    const district: JsonSchemaProperty = {
+      type: 'string',
+      description: ZH_TW.webmcp.districtDescription,
+      enum: DISTRICT_VALUES,
+    };
     return [
-      {
-        name: 'list_violation_types',
-        description: ZH_TW.webmcp.listViolationTypesDescription,
-        inputSchema: {
+      tool('list_violation_types', ZH_TW.webmcp.listViolationTypesDescription, emptySchema(), () =>
+        this.listViolationTypes(),
+      ),
+      tool(
+        'lookup_station',
+        ZH_TW.webmcp.lookupStationDescription,
+        {
           type: 'object',
-          properties: {},
           additionalProperties: false,
-        },
-        execute: () => this.listViolationTypes(),
-      },
-      {
-        name: 'lookup_station',
-        description: ZH_TW.webmcp.lookupStationDescription,
-        inputSchema: {
-          type: 'object',
           properties: {
-            address: {
-              type: 'string',
-              description: ZH_TW.webmcp.addressDescription,
+            address: textProp(ZH_TW.webmcp.addressDescription, {
               minLength: 1,
               maxLength: ADDRESS_MAX_LENGTH,
-            },
-            district: {
-              type: 'string',
-              description: ZH_TW.webmcp.districtDescription,
-              enum: DISTRICT_VALUES,
-            },
+            }),
+            district,
             lat: {
               type: 'number',
               description: ZH_TW.webmcp.latitudeDescription,
@@ -300,71 +259,44 @@ export class WebMcpService implements OnDestroy {
             { required: ['district'] },
             { required: ['lat', 'lng'] },
           ],
-          additionalProperties: false,
         },
-        execute: (input) => this.lookupStation(input),
-      },
-      {
-        name: 'set_report_form',
-        description: ZH_TW.webmcp.setReportFormDescription,
-        inputSchema: {
+        (input) => this.lookupStation(input),
+      ),
+      tool(
+        'set_report_form',
+        ZH_TW.webmcp.setReportFormDescription,
+        {
           type: 'object',
+          additionalProperties: false,
           properties: {
-            address: {
-              type: 'string',
-              description: ZH_TW.webmcp.addressDescription,
-              maxLength: ADDRESS_MAX_LENGTH,
-            },
-            district: {
-              type: 'string',
-              description: ZH_TW.webmcp.districtDescription,
-              enum: DISTRICT_VALUES,
-            },
-            violation: {
-              type: 'string',
-              description: ZH_TW.webmcp.violationDescription,
+            address: textProp(ZH_TW.webmcp.addressDescription, { maxLength: ADDRESS_MAX_LENGTH }),
+            district,
+            violation: textProp(ZH_TW.webmcp.violationDescription, {
               maxLength: VIOLATION_MAX_LENGTH,
-            },
+            }),
             plates: {
               type: 'array',
               description: ZH_TW.webmcp.platesDescription,
               minItems: 0,
               maxItems: MAX_PLATES,
-              items: {
-                type: 'string',
-                description: ZH_TW.webmcp.licensePlateDescription,
+              items: textProp(ZH_TW.webmcp.licensePlateDescription, {
                 maxLength: LICENSE_PLATE_MAX_LENGTH,
-              },
+              }),
             },
           },
-          additionalProperties: false,
         },
-        execute: (input) => this.setReportForm(input),
-      },
-      {
-        name: 'preview_sms',
-        description: ZH_TW.webmcp.previewSmsDescription,
-        inputSchema: {
-          type: 'object',
-          properties: {},
-          additionalProperties: false,
-        },
-        execute: () => this.previewSms(),
-      },
-      {
-        name: 'open_sms_composer',
-        description: ZH_TW.webmcp.openSmsComposerDescription,
-        inputSchema: {
-          type: 'object',
-          properties: {},
-          additionalProperties: false,
-        },
-        execute: () => this.openSmsComposer(),
-      },
+        (input) => this.setReportForm(input),
+      ),
+      tool('preview_sms', ZH_TW.webmcp.previewSmsDescription, emptySchema(), () =>
+        this.buildPreview(),
+      ),
+      tool('open_sms_composer', ZH_TW.webmcp.openSmsComposerDescription, emptySchema(), () =>
+        this.openSmsComposer(),
+      ),
     ];
   }
 
-  private listViolationTypes(): ListViolationTypesResult {
+  private listViolationTypes() {
     return {
       ok: true,
       violationTypes: [...VIOLATION_TYPES],
@@ -379,9 +311,7 @@ export class WebMcpService implements OnDestroy {
     };
   }
 
-  private lookupStation(
-    input: unknown,
-  ): LookupStationResult | WebMcpFailure | Promise<WebMcpToolResult> {
+  private lookupStation(input: unknown) {
     const args = this.inputRecord(input);
     const suppliedAddress = this.optionalString(args, 'address');
     const suppliedDistrict = this.optionalString(args, 'district');
@@ -431,7 +361,7 @@ export class WebMcpService implements OnDestroy {
       .catch(() => this.failure('coordinate_lookup_failed', ZH_TW.webmcp.coordinateLookupFailed));
   }
 
-  private setReportForm(input: unknown): SetReportFormResult | WebMcpFailure {
+  private setReportForm(input: unknown) {
     const args = this.inputRecord(input);
     const changed: string[] = [];
     let nextAddress: string | undefined;
@@ -508,17 +438,11 @@ export class WebMcpService implements OnDestroy {
     };
   }
 
-  private previewSms(): PreviewSmsResult | WebMcpFailure {
-    const preview = this.buildPreview();
-    if (!preview.ok) return preview;
-    return preview;
-  }
-
-  private async openSmsComposer(): Promise<OpenSmsComposerResult | WebMcpFailure> {
+  private async openSmsComposer() {
     const preview = this.buildPreview();
     if (!preview.ok) return { ...preview, opened: false };
 
-    const snapshot: PreviewSmsResult = {
+    const snapshot = {
       ...preview,
       station: { ...preview.station },
       warnings: [...preview.warnings],
@@ -531,55 +455,45 @@ export class WebMcpService implements OnDestroy {
       warnings: snapshot.warnings,
     });
     if (!confirmed) {
-      return {
-        ok: true,
-        opened: false,
-        to: snapshot.to,
-        body: snapshot.body,
-        station: snapshot.station,
-        warnings: [...snapshot.warnings, ZH_TW.webmcp.confirmationRequired],
-        reason: 'user_confirmation_required',
-      };
+      return this.closedComposer(
+        snapshot,
+        'user_confirmation_required',
+        ZH_TW.webmcp.confirmationRequired,
+      );
     }
 
     const current = this.buildPreview();
     if (!current.ok || !this.samePreview(snapshot, current)) {
-      return {
-        ok: true,
-        opened: false,
-        to: snapshot.to,
-        body: snapshot.body,
-        station: snapshot.station,
-        warnings: [...snapshot.warnings, ZH_TW.webmcp.draftChanged],
-        reason: 'draft_changed',
-      };
+      return this.closedComposer(snapshot, 'draft_changed', ZH_TW.webmcp.draftChanged);
     }
 
     try {
       const opened = this.smsService.openSmsComposer(snapshot.to, snapshot.body);
-      return {
-        ok: true,
-        opened,
-        to: snapshot.to,
-        body: snapshot.body,
-        station: snapshot.station,
-        warnings: snapshot.warnings,
-        ...(opened ? {} : { reason: 'composer_open_failed' as const }),
-      };
+      return opened
+        ? { ...snapshot, opened }
+        : this.closedComposer(snapshot, 'composer_open_failed');
     } catch {
-      return {
-        ok: true,
-        opened: false,
-        to: snapshot.to,
-        body: snapshot.body,
-        station: snapshot.station,
-        warnings: snapshot.warnings,
-        reason: 'composer_open_failed',
-      };
+      return this.closedComposer(snapshot, 'composer_open_failed');
     }
   }
 
-  private buildPreview(): PreviewSmsResult | WebMcpFailure {
+  private closedComposer(
+    snapshot: { to: string; body: string; station: StationData; warnings: readonly string[] },
+    reason: 'composer_open_failed' | 'draft_changed' | 'user_confirmation_required',
+    extraWarning?: string,
+  ) {
+    return {
+      ok: true as const,
+      opened: false,
+      to: snapshot.to,
+      body: snapshot.body,
+      station: snapshot.station,
+      warnings: extraWarning ? [...snapshot.warnings, extraWarning] : snapshot.warnings,
+      reason,
+    };
+  }
+
+  private buildPreview() {
     const address = this.form.address().trim();
     const violation = this.form.violation().trim();
     const station = this.form.station();
@@ -620,7 +534,10 @@ export class WebMcpService implements OnDestroy {
     };
   }
 
-  private samePreview(a: PreviewSmsResult, b: PreviewSmsResult): boolean {
+  private samePreview(
+    a: { to: string; body: string; station: StationData },
+    b: { to: string; body: string; station: StationData },
+  ): boolean {
     return (
       a.to === b.to &&
       a.body === b.body &&
@@ -630,10 +547,7 @@ export class WebMcpService implements OnDestroy {
     );
   }
 
-  private lookupByDistrict(
-    district: District,
-    address: string | null,
-  ): LookupStationResult | WebMcpFailure {
+  private lookupByDistrict(district: District, address: string | null) {
     const station = this.findStationByDistrict(district);
     if (!station) return this.failure('station_not_found', ZH_TW.webmcp.stationNotFound);
 
@@ -649,10 +563,7 @@ export class WebMcpService implements OnDestroy {
     };
   }
 
-  private lookupByAddress(
-    address: string,
-    source: Exclude<StationSource, 'district'>,
-  ): LookupStationResult | WebMcpFailure {
+  private lookupByAddress(address: string, source: Exclude<StationSource, 'district'>) {
     const addressMatchedStation = this.stationLookup.findStation(address);
     if (!addressMatchedStation) {
       return this.failure('station_not_found', ZH_TW.webmcp.stationNotFound);

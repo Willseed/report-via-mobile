@@ -1,92 +1,48 @@
 import { TestBed } from '@angular/core/testing';
 import { MatSnackBar, MatSnackBarRef, TextOnlySnackBar } from '@angular/material/snack-bar';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Subject } from 'rxjs';
 import { PwaInstallService } from './pwa-install.service';
 
+function installEvent(prompt: ReturnType<typeof vi.fn>): Event & { prompt: typeof prompt } {
+  const event = new Event('beforeinstallprompt') as Event & { prompt: typeof prompt };
+  event.prompt = prompt;
+  Object.defineProperty(event, 'preventDefault', { value: vi.fn() });
+  return event;
+}
+
 describe('PwaInstallService', () => {
   let service: PwaInstallService;
-  let snackBarSpy: { open: ReturnType<typeof vi.fn> };
-  let snackBarAction$: Subject<void>;
+  let open: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
-    snackBarAction$ = new Subject();
-    snackBarSpy = {
-      open: vi.fn().mockReturnValue({
-        onAction: () => snackBarAction$,
-      } as unknown as MatSnackBarRef<TextOnlySnackBar>),
-    };
-
-    TestBed.configureTestingModule({
-      providers: [{ provide: MatSnackBar, useValue: snackBarSpy }],
-    });
+    open = vi.fn().mockReturnValue({
+      onAction: () => new Subject<void>(),
+    } as unknown as MatSnackBarRef<TextOnlySnackBar>);
+    TestBed.configureTestingModule({ providers: [{ provide: MatSnackBar, useValue: { open } }] });
     service = TestBed.inject(PwaInstallService);
   });
 
-  it('should be created', () => {
+  it('offers installation and clears the deferred prompt afterwards', async () => {
     expect(service).toBeTruthy();
-  });
-
-  it('should initially have canInstall as null', () => {
     expect(service.canInstall()).toBeNull();
-  });
+    await service.promptInstall();
+    expect(service.canInstall()).toBeNull();
 
-  it('should capture beforeinstallprompt event and show snackbar', async () => {
     service.init();
-
-    const mockEvent = new Event('beforeinstallprompt') as Event & {
-      prompt: () => Promise<{ outcome: string }>;
-    };
-    mockEvent.prompt = vi.fn().mockResolvedValue({ outcome: 'accepted' });
-    const preventDefaultSpy = vi.fn();
-    Object.defineProperty(mockEvent, 'preventDefault', { value: preventDefaultSpy });
-
-    globalThis.dispatchEvent(mockEvent);
-
-    expect(preventDefaultSpy).toHaveBeenCalled();
+    const accepted = installEvent(vi.fn().mockResolvedValue({ outcome: 'accepted' }));
+    globalThis.dispatchEvent(accepted);
+    expect(accepted.preventDefault).toHaveBeenCalled();
     expect(service.canInstall()).toBeTruthy();
     await vi.waitFor(() => {
-      expect(snackBarSpy.open).toHaveBeenCalledWith('可將此應用安裝至主畫面', '安裝', {
-        duration: 8000,
-      });
+      expect(open).toHaveBeenCalledWith('可將此應用安裝至主畫面', '安裝', { duration: 8000 });
     });
-  });
-
-  it('should call prompt on promptInstall and clear deferredPrompt on accepted', async () => {
-    service.init();
-
-    const promptFn = vi.fn().mockResolvedValue({ outcome: 'accepted' });
-    const mockEvent = new Event('beforeinstallprompt') as Event & {
-      prompt: () => Promise<{ outcome: string }>;
-    };
-    mockEvent.prompt = promptFn;
-    Object.defineProperty(mockEvent, 'preventDefault', { value: vi.fn() });
-
-    globalThis.dispatchEvent(mockEvent);
-    expect(service.canInstall()).toBeTruthy();
-
     await service.promptInstall();
-    expect(promptFn).toHaveBeenCalled();
+    expect(accepted.prompt).toHaveBeenCalled();
     expect(service.canInstall()).toBeNull();
-  });
 
-  it('should always clear deferredPrompt after promptInstall', async () => {
-    service.init();
-
-    const promptFn = vi.fn().mockResolvedValue({ outcome: 'dismissed' });
-    const mockEvent = new Event('beforeinstallprompt') as Event & {
-      prompt: () => Promise<{ outcome: string }>;
-    };
-    mockEvent.prompt = promptFn;
-    Object.defineProperty(mockEvent, 'preventDefault', { value: vi.fn() });
-
-    globalThis.dispatchEvent(mockEvent);
-
-    await service.promptInstall();
-    expect(service.canInstall()).toBeNull();
-  });
-
-  it('should do nothing when promptInstall is called without deferred prompt', async () => {
+    const dismissed = installEvent(vi.fn().mockResolvedValue({ outcome: 'dismissed' }));
+    globalThis.dispatchEvent(dismissed);
     await service.promptInstall();
     expect(service.canInstall()).toBeNull();
   });
