@@ -174,7 +174,8 @@ describe('PwaUpdateService', () => {
   });
 });
 
-async function settleLazySnackBar(): Promise<void> {
-  await import('@angular/material/snack-bar');
-  await new Promise((resolve) => setTimeout(resolve, 0));
+function settleLazySnackBar(): Promise<void> {
+  return import('@angular/material/snack-bar').then(
+    () => new Promise((resolve) => setTimeout(resolve, 0)),
+  );
 }
