@@ -196,7 +196,7 @@ MCP server-card 的 `transport` 維持 `null`；工具僅是瀏覽器 WebMCP。
 維護者需將 `CLOUDFLARE_ACCOUNT_ID`、`CLOUDFLARE_API_TOKEN` 設定為 GitHub repository
 secrets。Worker job 由 workflow 限制只在 `main` 執行，不使用獨立 environment 或人工
 部署審核。Cloudflare token 應只授予本 Worker 與對應 zone 所需的部署權限。
-`github-pages` environment 限制為 `main`；Pages job 必須等待 Worker job 成功完成。
+`github-pages` environment 限制為 `main`。Pages 產物先在獨立 job 上傳，發布 job 再等待清單更新後部署；發布 job 必須等待 Worker job 與產物上傳都成功。不要在同一次 workflow run 裡重複上傳 `github-pages`，否則 `deploy-pages` 會因為同名產物超過一份而失敗。
 這些 GitHub／Cloudflare 帳號設定無法由此儲存庫檔案自行建立。
 
 目前 Edge 驗證在正式發布後執行，失敗時會讓 workflow 呈現失敗並要求維護者處理。
