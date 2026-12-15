@@ -60,15 +60,12 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: ./node_modules/.bin/wrangler deploy
 
-  deploy:
+  upload-pages:
     needs: [build, deploy-worker]
     if: github.ref == 'refs/heads/main'
     permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      actions: read
+      contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -84,6 +81,26 @@ jobs:
         with:
           path: dist/report-via-mobile/browser
           include-hidden-files: true
+
+  deploy:
+    needs: upload-pages
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # deploy-pages lists artifacts once. The listing can miss github-pages for
+      # several seconds after upload-pages-artifact finalizes it in the same job
+      # (actions/deploy-pages#451). Uploading in the previous job, then waiting
+      # here, keeps that lookup off the stale window. Re-run this job only; a
+      # second upload in the same run makes the lookup fail on two artifacts.
+      - name: Wait for the Pages artifact listing
+        run: sleep 15
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
