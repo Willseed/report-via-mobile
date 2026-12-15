@@ -54,6 +54,7 @@ jobs:
       - name: Validate and test Worker
         run: |
           node --check worker/link-headers.mjs
+          node --check worker/web-bot-auth.mjs
           npm run test:worker
           node --test scripts/verify-edge-deployment.test.mjs
 

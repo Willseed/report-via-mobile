@@ -222,6 +222,19 @@ export async function verifyEdgeOnce(baseUrl, expectedBuild, fetchImpl = fetch) 
       assert.equal(response.headers.get('x-agent-ready-worker'), 'active');
       assert.match(response.headers.get('content-type') ?? '', /application\/json/i);
     }
+    if (path === '/.well-known/http-message-signatures-directory') {
+      assert.equal(
+        response.headers.get('content-type'),
+        'application/http-message-signatures-directory+json',
+        `${path} must be served as application/http-message-signatures-directory+json.`,
+      );
+      assert.equal(response.headers.get('x-agent-ready-worker'), 'active');
+      const directory = JSON.parse(bytes.toString('utf8'));
+      const signingKey = directory.keys?.at(0);
+      assert.equal(signingKey?.kty, 'OKP');
+      assert.equal(signingKey?.crv, 'Ed25519');
+      assert.equal(Object.hasOwn(signingKey ?? {}, 'd'), false);
+    }
   }
 
   return Object.keys(manifest.hashTable).length;

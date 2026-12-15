@@ -124,6 +124,50 @@ function fixture({
   return { fetchImpl, build, responses };
 }
 
+function installSignatureDirectory(build, responses, contentType) {
+  const path = '/.well-known/http-message-signatures-directory';
+  const body = `${JSON.stringify({
+    keys: [{ kty: 'OKP', crv: 'Ed25519', x: 'A'.repeat(43) }],
+  })}\n`;
+  const manifest = JSON.parse(build.manifestBytes.toString('utf8'));
+  manifest.hashTable = {
+    ...manifest.hashTable,
+    '/.well-known/http-message-signatures-directory':
+      'bb4ff4d7a18e9dc3bdaae3768a3d716b0a86f463',
+  };
+  build.manifestBytes = Buffer.from(JSON.stringify(manifest));
+  build.assets.set(path, Buffer.from(body));
+  responses.set('/ngsw.json', new Response(build.manifestBytes));
+  responses.set(
+    path,
+    new Response(body, {
+      headers: {
+        'Content-Type': contentType,
+        'X-Agent-Ready-Worker': 'active',
+      },
+    }),
+  );
+}
+
+test('checks the Web Bot Auth directory when the release publishes it', async () => {
+  const { fetchImpl, build, responses } = fixture();
+  installSignatureDirectory(
+    build,
+    responses,
+    'application/http-message-signatures-directory+json',
+  );
+  assert.equal(await verifyEdgeOnce('https://tools.pylot.dev/', build, fetchImpl), 5);
+});
+
+test('rejects a Web Bot Auth directory served with the wrong media type', async () => {
+  const { fetchImpl, build, responses } = fixture();
+  installSignatureDirectory(build, responses, 'application/json');
+  await assert.rejects(
+    verifyEdgeOnce('https://tools.pylot.dev/', build, fetchImpl),
+    /application\/http-message-signatures-directory\+json/,
+  );
+});
+
 test('checks Edge bytes against the same release manifest', async () => {
   const { fetchImpl, build } = fixture();
   assert.equal(await verifyEdgeOnce('https://tools.pylot.dev/', build, fetchImpl), 4);

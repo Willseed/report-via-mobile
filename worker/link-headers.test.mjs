@@ -414,6 +414,7 @@ test('adds public CORS headers to agent documents and supports preflight', async
     '/.well-known/api-catalog',
     '/.well-known/oauth-protected-resource',
     '/.well-known/oauth-authorization-server',
+    '/.well-known/http-message-signatures-directory',
   ]) {
     const response = await worker.fetch(
       new Request(`https://tools.pylot.dev${path}`, {

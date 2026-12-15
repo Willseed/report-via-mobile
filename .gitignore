@@ -51,6 +51,7 @@ e2e/*.map
 /connect.lock
 /coverage
 /.wrangler
+web-bot-auth-private.jwk
 /libpeerconnection.log
 testem.log
 /typings

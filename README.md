@@ -152,6 +152,7 @@ npm start
 - `/.well-known/oauth-authorization-server`：包含 anonymous/no-credential `agent_auth` registration profile 的 OAuth metadata。
 - `/.well-known/agent-skills/index.json`：機器可讀的使用者能力摘要。
 - `/.well-known/mcp/server-card.json`：宣告本專案沒有託管 MCP transport 的 server card。
+- `/.well-known/http-message-signatures-directory`：Web Bot Auth 公鑰目錄（JWKS），供接收端驗證本站簽署的 bot 或 agent 請求。
 - `/auth.md`：授權與資料使用限制說明。
 
 相容的瀏覽器代理程式也可能透過 `navigator.modelContext` 取得瀏覽器 WebMCP 工具；
@@ -163,8 +164,14 @@ npm start
 `worker/link-headers.mjs` 由 `wrangler.toml` 設定於 `tools.pylot.dev/*`，負責附加首頁的
 RFC 8288 `Link` 回應標頭。當首頁請求明確偏好 `Accept: text/markdown` 時，它會提供
 `/index.md`；若靜態來源沒有公開 dot-directory assets，也會直接提供 ARD manifests、
-`/.well-known/oauth-protected-resource` 與 `/.well-known/oauth-authorization-server` 作為 edge
-fallback。`/index.md`、`/llms.txt`、`/auth.md` 與所有 `/.well-known/*` 文件使用
+`/.well-known/oauth-protected-resource`、`/.well-known/oauth-authorization-server` 與
+`/.well-known/http-message-signatures-directory` 作為 edge fallback。目錄的媒體類型是
+`application/http-message-signatures-directory+json`。Worker secret `WEB_BOT_AUTH_PRIVATE_JWK`
+為對應的 Ed25519 私鑰 JWK 時，目錄回應會附上 RFC 9421 `Signature` 與 `Signature-Input`
+（tag 為 `http-message-signatures-directory`，涵蓋 `@authority` 與 `Content-Digest`）。
+沒有這把 secret，或 secret 與已發布公鑰不符時，仍回傳公鑰且不簽名。私鑰不進版本庫，也不進瀏覽器。
+本站沒有伺服器端爬蟲；Nominatim 查詢由使用者的瀏覽器送出，不會使用這把金鑰。
+`/index.md`、`/llms.txt`、`/auth.md` 與所有 `/.well-known/*` 文件使用
 `Access-Control-Allow-Origin: *`，只允許 GET、HEAD、OPTIONS，且不使用 credentials。
 
 首頁的 `Link` 回應包含：
@@ -195,7 +202,11 @@ MCP server-card 的 `transport` 維持 `null`；工具僅是瀏覽器 WebMCP。
 
 維護者需將 `CLOUDFLARE_ACCOUNT_ID`、`CLOUDFLARE_API_TOKEN` 設定為 GitHub repository
 secrets。Worker job 由 workflow 限制只在 `main` 執行，不使用獨立 environment 或人工
-部署審核。Cloudflare token 應只授予本 Worker 與對應 zone 所需的部署權限。
+部署審核。Cloudflare token 應只授予本 Worker 與對應 zone 所需的部署權限。目錄簽名另外需要
+Worker secret `WEB_BOT_AUTH_PRIVATE_JWK`。私鑰檔放在
+`~/.config/report-via-mobile/web-bot-auth-private.jwk`（權限 0600），用
+`npx wrangler secret put WEB_BOT_AUTH_PRIVATE_JWK` 寫入，不要提交到 Git。Cloudflare
+Bot Submission Form 要在儀表板手動送出。
 `github-pages` environment 限制為 `main`。Pages 產物先在獨立 job 上傳，發布 job 再等待清單更新後部署；發布 job 必須等待 Worker job 與產物上傳都成功。不要在同一次 workflow run 裡重複上傳 `github-pages`，否則 `deploy-pages` 會因為同名產物超過一份而失敗。
 這些 GitHub／Cloudflare 帳號設定無法由此儲存庫檔案自行建立。
 
@@ -218,6 +229,7 @@ repository 發布，部署 App 本身不會建立記錄。
 - `https://tools.pylot.dev/.well-known/ai-catalog.json`
 - `https://tools.pylot.dev/.well-known/ard.json`
 - `https://tools.pylot.dev/.well-known/agent-skills/index.json`
+- `https://tools.pylot.dev/.well-known/http-message-signatures-directory`
 
 為組織索引發布一筆經 DNSSEC 簽署的 ServiceMode SVCB record：
 
