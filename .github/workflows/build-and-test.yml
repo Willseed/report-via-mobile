@@ -53,17 +53,17 @@ jobs:
 
       - name: Validate and test Worker
         run: |
-          node --check worker/link-headers.mjs
-          node --check worker/web-bot-auth.mjs
-          node --check worker/agent-search.mjs
+          node --check worker/link-headers.ts
+          node --check worker/web-bot-auth.ts
+          node --check worker/agent-search.ts
           npm run test:worker
-          node --test scripts/verify-edge-deployment.test.mjs
+          node --import ./scripts/register-mjs-to-ts.ts --test scripts/verify-edge-deployment.test.ts
 
       - name: Validate security scan tooling
         run: |
-          node --test .github/scripts/setup-npm.test.mjs
-          node --test scripts/collect-style-hashes.test.mjs scripts/write-style-csp.test.mjs
-          node --test .github/scripts/zap-to-sarif.test.mjs
+          node --test .github/scripts/setup-npm.test.ts
+          node --import ./scripts/register-mjs-to-ts.ts --test scripts/collect-style-hashes.test.ts scripts/write-style-csp.test.ts
+          node --test .github/scripts/zap-to-sarif.test.ts
           python3 -B .github/scripts/serve-static-no-server-header.test.py
 
       - name: Upload coverage to Codacy
@@ -107,10 +107,10 @@ jobs:
             --include='*.js' \
             "${REPORT_BUILD_DATE}" \
             dist/report-via-mobile/browser
-          node scripts/validate-agent-discovery.js dist/report-via-mobile/browser
+          node scripts/validate-agent-discovery.ts dist/report-via-mobile/browser
 
       - name: Verify PWA manifest asset checksums
-        run: node --input-type=module -e 'const { loadBuildSnapshot } = await import("./scripts/verify-edge-deployment.mjs"); await loadBuildSnapshot();'
+        run: node --input-type=module -e 'const { loadBuildSnapshot } = await import("./scripts/verify-edge-deployment.ts"); await loadBuildSnapshot();'
 
       - name: Save Angular CLI artifacts
         if: ${{ !cancelled() }}

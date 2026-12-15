@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 
-const RUNNER = fileURLToPath(new URL('./collect-style-hashes-runner.mjs', import.meta.url));
+const RUNNER = fileURLToPath(new URL('./collect-style-hashes-runner.ts', import.meta.url));
 const SOURCE_DIRECTORY = fileURLToPath(new URL('../src/', import.meta.url));
 const MODULE_NAME = /^[A-Za-z0-9._-]+\.js$/;
 const SERVICE_WORKER_FILES = new Set(['ngsw-worker.js', 'safety-worker.js', 'worker-basic.min.js']);

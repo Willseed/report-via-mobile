@@ -162,7 +162,7 @@ npm start
 使用者裝置上可用。`src/index.html` 提供供客戶端探索的 HTML tags。`public/_headers` 會複製到建置輸出，
 可供支援該慣例的主機使用；GitHub Pages 只會將它當成靜態檔案。
 
-`worker/link-headers.mjs` 由 `wrangler.toml` 設定於 `tools.pylot.dev/*`，負責附加首頁的
+`worker/link-headers.ts` 由 `wrangler.toml` 設定於 `tools.pylot.dev/*`，負責附加首頁的
 RFC 8288 `Link` 回應標頭。當首頁請求明確偏好 `Accept: text/markdown` 時，它會提供
 `/index.md`；若靜態來源沒有公開 dot-directory assets，也會直接提供 ARD manifests、
 `/.well-known/oauth-protected-resource`、`/.well-known/oauth-authorization-server` 與

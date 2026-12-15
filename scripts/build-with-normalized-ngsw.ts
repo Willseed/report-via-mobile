@@ -1,13 +1,24 @@
 #!/usr/bin/env node
 
-const { execFileSync } = require('node:child_process');
-const fs = require('node:fs');
-const path = require('node:path');
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const workspaceRoot = path.resolve(__dirname, '..');
+const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
+
+const workspaceRoot = path.resolve(scriptDirectory, '..');
 const angularCliPath = path.resolve(workspaceRoot, 'node_modules/@angular/cli/bin/ng.js');
-const normalizeScriptPath = path.resolve(__dirname, 'normalize-ngsw.js');
-const styleCspScriptPath = path.resolve(__dirname, 'write-style-csp.mjs');
+const normalizeScriptPath = path.resolve(scriptDirectory, 'normalize-ngsw.ts');
+const styleCspScriptPath = path.resolve(scriptDirectory, 'write-style-csp.ts');
+const specifierHookPath = path.resolve(scriptDirectory, 'register-mjs-to-ts.ts');
+const SEPARATED_CLI_OPTIONS = new Map([
+  ['--configuration', 'configuration'],
+  ['-c', 'configuration'],
+  ['--output-path', 'outputPath'],
+  ['-o', 'outputPath'],
+  ['--project', 'project'],
+]);
 const buildArgs = process.argv.slice(2);
 
 process.chdir(workspaceRoot);
@@ -20,7 +31,7 @@ try {
   });
 
   const buildDirectory = resolveManifestDirectory(buildArgs);
-  execFileSync(process.execPath, [styleCspScriptPath], {
+  execFileSync(process.execPath, ['--import', specifierHookPath, styleCspScriptPath], {
     cwd: buildDirectory,
     env: process.env,
     stdio: 'inherit',
@@ -50,7 +61,7 @@ function resolveManifestDirectory(args) {
   const basePath =
     typeof outputPath === 'string'
       ? outputPath
-      : outputPath?.base ?? path.posix.join('dist', projectName);
+      : (outputPath?.base ?? path.posix.join('dist', projectName));
   const browserPath =
     typeof outputPath === 'string' ? 'browser' : (outputPath?.browser ?? 'browser');
   const absoluteBasePath = path.isAbsolute(basePath)
@@ -104,18 +115,7 @@ function consumeCliOption(cliOptions, pendingArgs, arg) {
 }
 
 function getSeparatedCliOptionKey(arg) {
-  switch (arg) {
-    case '--configuration':
-    case '-c':
-      return 'configuration';
-    case '--output-path':
-    case '-o':
-      return 'outputPath';
-    case '--project':
-      return 'project';
-    default:
-      return undefined;
-  }
+  return SEPARATED_CLI_OPTIONS.get(arg);
 }
 
 function getInlineCliOption(arg) {
@@ -135,28 +135,28 @@ function getInlineCliOption(arg) {
 }
 
 function assignCliOptionValue(cliOptions, optionKey, value) {
-  switch (optionKey) {
-    case 'configuration':
-      cliOptions.configuration = value;
-      break;
-    case 'outputPath':
-      cliOptions.outputPath = value;
-      break;
-    case 'project':
-      cliOptions.project = value;
-      break;
-    default:
-      throw new Error(`Unsupported CLI option key "${optionKey}".`);
+  if (optionKey === 'configuration') {
+    cliOptions.configuration = value;
+    return;
   }
+
+  if (optionKey === 'outputPath') {
+    cliOptions.outputPath = value;
+    return;
+  }
+
+  if (optionKey === 'project') {
+    cliOptions.project = value;
+    return;
+  }
+
+  throw new Error(`Unsupported CLI option key "${optionKey}".`);
 }
 
 function resolveProjectName(workspace, cliOptions) {
-  const knownProjectNames = getNamedEntries(workspace.projects).map(
-    ([projectName]) => projectName,
-  );
+  const knownProjectNames = getNamedEntries(workspace.projects).map(([projectName]) => projectName);
   const explicitProject =
-    cliOptions.project ??
-    cliOptions.positionals.find((value) => knownProjectNames.includes(value));
+    cliOptions.project ?? cliOptions.positionals.find((value) => knownProjectNames.includes(value));
 
   if (explicitProject) {
     return explicitProject;
@@ -183,7 +183,9 @@ function resolveOutputPath(buildTarget, cliOptions, projectName) {
   for (const configurationName of configurationNames) {
     const configuration = findNamedValue(buildTarget.configurations, configurationName);
     const configuredOutputPath =
-      configuration && typeof configuration === 'object' && Object.hasOwn(configuration, 'outputPath')
+      configuration &&
+      typeof configuration === 'object' &&
+      Object.hasOwn(configuration, 'outputPath')
         ? configuration.outputPath
         : undefined;
 

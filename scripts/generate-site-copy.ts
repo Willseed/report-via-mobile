@@ -147,7 +147,7 @@ function html(value) {
 }
 
 function jsonForScript(value) {
-  return JSON.stringify(value, null, 2).replaceAll('<', '\\u003c');
+  return JSON.stringify(value, null, 2).replaceAll('<', String.raw`\u003c`);
 }
 
 function renderFaqHtml() {
@@ -162,6 +162,16 @@ function renderList(items) {
 
 function notAction(item) {
   return item === '官方系統' ? '不是官方系統' : `不${item}`;
+}
+
+function withPeriod(item) {
+  return `${item}。`;
+}
+
+function renderBehaviorSummary() {
+  const does = renderList(copy.does.map(withPeriod));
+  const doesNot = renderList(copy.doesNot.map(notAction).map(withPeriod));
+  return [does, '', '## 不做什麼', '', doesNot, '', copy.privacy].join('\n');
 }
 
 function renderAgentFrontMatter() {
@@ -189,13 +199,7 @@ ${copy.agentBoundary}
 
 ## 可以做什麼
 
-${renderList(copy.does.map((item) => `${item}。`))}
-
-## 不做什麼
-
-${renderList(copy.doesNot.map((item) => `${notAction(item)}。`))}
-
-${copy.privacy}
+${renderBehaviorSummary()}
 
 ${copy.coverage}
 
@@ -238,13 +242,7 @@ ${copy.agentBoundary}
 
 ## 做什麼
 
-${renderList(copy.does.map((item) => `${item}。`))}
-
-## 不做什麼
-
-${renderList(copy.doesNot.map((item) => `${notAction(item)}。`))}
-
-${copy.privacy}
+${renderBehaviorSummary()}
 
 ## 給 Agent
 

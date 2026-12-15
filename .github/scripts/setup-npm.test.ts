@@ -7,10 +7,10 @@ import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import test from 'node:test';
 
-import { expectedManifestDependency } from './install-npm-cli.mjs';
+import { expectedManifestDependency } from './install-npm-cli.ts';
 
 const setupScript = fileURLToPath(new URL('./setup-npm.sh', import.meta.url));
-const installScript = fileURLToPath(new URL('./install-npm-cli.mjs', import.meta.url));
+const installScript = fileURLToPath(new URL('./install-npm-cli.ts', import.meta.url));
 const tarDirectory = fileURLToPath(new URL('../npm/node_modules/tar/', import.meta.url));
 const npmVersion = '11.21.1';
 const sourceUrl = `https://registry.npmjs.org/npm/-/npm-${npmVersion}.tgz`;
@@ -131,7 +131,7 @@ async function fixture(t, expectedVersion = npmVersion) {
   assert.match(lock.packages['node_modules/fixture-runtime'].integrity, /^sha512-/);
   const scriptPath = join(scriptDirectory, 'setup-npm.sh');
   await copyFile(setupScript, scriptPath);
-  await copyFile(installScript, join(scriptDirectory, 'install-npm-cli.mjs'));
+  await copyFile(installScript, join(scriptDirectory, 'install-npm-cli.ts'));
   const fetchPreload = join(directory, 'fetch-fixture.mjs');
   await writeFile(
     fetchPreload,

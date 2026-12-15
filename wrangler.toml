@@ -1,8 +1,12 @@
 name = "link-header"
-main = "worker/link-headers.mjs"
+main = "worker/link-headers.ts"
 compatibility_date = "2025-01-01"
 workers_dev = false
 
 routes = [
   { pattern = "tools.pylot.dev/*", zone_name = "pylot.dev" },
 ]
+
+[alias]
+"./web-bot-auth.mjs" = "./worker/web-bot-auth.ts"
+"./agent-search.mjs" = "./worker/agent-search.ts"
