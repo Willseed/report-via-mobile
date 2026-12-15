@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { verifyEdgeOnce } from './verify-edge-deployment.ts';
+import { verifyEdgeOnce } from './verify-edge-deployment.mjs';
 
 function fixture({
   changedDocument = false,

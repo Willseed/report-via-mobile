@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 
 import test from 'node:test';
 
-import worker from './link-headers.ts';
+import worker from './link-headers.mjs';
 
 const ORIGIN = 'https://tools.pylot.dev';
 const SEARCH = `${ORIGIN}/.well-known/search`;

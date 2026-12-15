@@ -11,7 +11,7 @@
     "build:analyze": "node scripts/build-with-normalized-ngsw.ts --configuration production,analyze",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
-    "test:worker": "node --test worker/*.test.ts",
+    "test:worker": "node --import ./scripts/register-mjs-to-ts.ts --test worker/*.test.ts",
     "test:coverage": "ng test --coverage --watch=false",
     "quality": "npm run lint && npm run lint:styles && npm run test:coverage && npm run build",
     "e2e": "playwright test",

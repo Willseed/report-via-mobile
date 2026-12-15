@@ -3,12 +3,12 @@ import siteCopy from '../site-copy.json' with { type: 'json' };
 import {
   HTTP_MESSAGE_SIGNATURES_DIRECTORY_PATH,
   serveHttpMessageSignaturesDirectory,
-} from './web-bot-auth.ts';
+} from './web-bot-auth.mjs';
 import {
   AGENT_SEARCH_PATH,
   AGENT_SEARCH_QUERY_LIMIT,
   serveAgentSearch,
-} from './agent-search.ts';
+} from './agent-search.mjs';
 
 const LINK_TARGET_START = String.fromCodePoint(60);
 const LINK_TARGET_END = String.fromCodePoint(62);

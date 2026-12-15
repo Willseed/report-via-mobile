@@ -1,5 +1,5 @@
-import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
 
 const TOKEN_CHARACTERS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!#$&^_.+-';
 const IDENTIFIER_SEGMENT_CHARACTERS =

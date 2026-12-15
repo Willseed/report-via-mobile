@@ -3,8 +3,8 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { JSDOM } from 'jsdom';
-import { hardenHtmlStyles } from './write-style-csp.ts';
-import { createHtmlContentSecurityPolicy } from '../worker/link-headers.ts';
+import { hardenHtmlStyles } from './write-style-csp.mjs';
+import { createHtmlContentSecurityPolicy } from '../worker/link-headers.mjs';
 
 const html = await readFile('worker/fixtures/style-csp.html', 'utf8');
 const emptyHash = "'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU='";

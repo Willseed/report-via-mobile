@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
-import worker from './link-headers.ts';
+import worker from './link-headers.mjs';
 
 // npm runs this test from the repository root; these are static, trusted response bodies.
 const cspFixtureBytes = readFileSync('worker/fixtures/auto-csp.html');

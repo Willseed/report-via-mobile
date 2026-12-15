@@ -11,6 +11,15 @@ const workspaceRoot = path.resolve(scriptDirectory, '..');
 const angularCliPath = path.resolve(workspaceRoot, 'node_modules/@angular/cli/bin/ng.js');
 const normalizeScriptPath = path.resolve(scriptDirectory, 'normalize-ngsw.ts');
 const styleCspScriptPath = path.resolve(scriptDirectory, 'write-style-csp.ts');
+const specifierHookPath = path.resolve(scriptDirectory, 'register-mjs-to-ts.ts');
+const SEPARATED_CLI_OPTIONS = {
+  '--configuration': 'configuration',
+  '-c': 'configuration',
+  '--output-path': 'outputPath',
+  '-o': 'outputPath',
+  '--project': 'project',
+};
+const CLI_OPTION_FIELDS = new Set(Object.values(SEPARATED_CLI_OPTIONS));
 const buildArgs = process.argv.slice(2);
 
 process.chdir(workspaceRoot);
@@ -23,7 +32,7 @@ try {
   });
 
   const buildDirectory = resolveManifestDirectory(buildArgs);
-  execFileSync(process.execPath, [styleCspScriptPath], {
+  execFileSync(process.execPath, ['--import', specifierHookPath, styleCspScriptPath], {
     cwd: buildDirectory,
     env: process.env,
     stdio: 'inherit',
@@ -53,7 +62,7 @@ function resolveManifestDirectory(args) {
   const basePath =
     typeof outputPath === 'string'
       ? outputPath
-      : outputPath?.base ?? path.posix.join('dist', projectName);
+      : (outputPath?.base ?? path.posix.join('dist', projectName));
   const browserPath =
     typeof outputPath === 'string' ? 'browser' : (outputPath?.browser ?? 'browser');
   const absoluteBasePath = path.isAbsolute(basePath)
@@ -107,18 +116,7 @@ function consumeCliOption(cliOptions, pendingArgs, arg) {
 }
 
 function getSeparatedCliOptionKey(arg) {
-  switch (arg) {
-    case '--configuration':
-    case '-c':
-      return 'configuration';
-    case '--output-path':
-    case '-o':
-      return 'outputPath';
-    case '--project':
-      return 'project';
-    default:
-      return undefined;
-  }
+  return SEPARATED_CLI_OPTIONS[arg];
 }
 
 function getInlineCliOption(arg) {
@@ -138,28 +136,17 @@ function getInlineCliOption(arg) {
 }
 
 function assignCliOptionValue(cliOptions, optionKey, value) {
-  switch (optionKey) {
-    case 'configuration':
-      cliOptions.configuration = value;
-      break;
-    case 'outputPath':
-      cliOptions.outputPath = value;
-      break;
-    case 'project':
-      cliOptions.project = value;
-      break;
-    default:
-      throw new Error(`Unsupported CLI option key "${optionKey}".`);
+  if (!CLI_OPTION_FIELDS.has(optionKey)) {
+    throw new Error(`Unsupported CLI option key "${optionKey}".`);
   }
+
+  cliOptions[optionKey] = value;
 }
 
 function resolveProjectName(workspace, cliOptions) {
-  const knownProjectNames = getNamedEntries(workspace.projects).map(
-    ([projectName]) => projectName,
-  );
+  const knownProjectNames = getNamedEntries(workspace.projects).map(([projectName]) => projectName);
   const explicitProject =
-    cliOptions.project ??
-    cliOptions.positionals.find((value) => knownProjectNames.includes(value));
+    cliOptions.project ?? cliOptions.positionals.find((value) => knownProjectNames.includes(value));
 
   if (explicitProject) {
     return explicitProject;
@@ -186,7 +173,9 @@ function resolveOutputPath(buildTarget, cliOptions, projectName) {
   for (const configurationName of configurationNames) {
     const configuration = findNamedValue(buildTarget.configurations, configurationName);
     const configuredOutputPath =
-      configuration && typeof configuration === 'object' && Object.hasOwn(configuration, 'outputPath')
+      configuration &&
+      typeof configuration === 'object' &&
+      Object.hasOwn(configuration, 'outputPath')
         ? configuration.outputPath
         : undefined;
 

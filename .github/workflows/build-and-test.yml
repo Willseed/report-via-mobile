@@ -57,12 +57,12 @@ jobs:
           node --check worker/web-bot-auth.ts
           node --check worker/agent-search.ts
           npm run test:worker
-          node --test scripts/verify-edge-deployment.test.ts
+          node --import ./scripts/register-mjs-to-ts.ts --test scripts/verify-edge-deployment.test.ts
 
       - name: Validate security scan tooling
         run: |
           node --test .github/scripts/setup-npm.test.ts
-          node --test scripts/collect-style-hashes.test.ts scripts/write-style-csp.test.ts
+          node --import ./scripts/register-mjs-to-ts.ts --test scripts/collect-style-hashes.test.ts scripts/write-style-csp.test.ts
           node --test .github/scripts/zap-to-sarif.test.ts
           python3 -B .github/scripts/serve-static-no-server-header.test.py
 
