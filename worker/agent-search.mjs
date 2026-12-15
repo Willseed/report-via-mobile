@@ -122,52 +122,43 @@ function plainInit() {
   };
 }
 
-async function loadIndexDocument() {
-  try {
-    const response = await fetch('https://tools.pylot.dev/index.md', markdownInit());
-    return readDocument('/index.md', response);
-  } catch {
-    return null;
-  }
+function loadIndexDocument() {
+  return fetch('https://tools.pylot.dev/index.md', markdownInit())
+    .then((response) => readDocument('/index.md', response))
+    .then((document) => document, () => null);
 }
 
-async function loadAuthDocument() {
-  try {
-    const response = await fetch('https://tools.pylot.dev/auth.md', markdownInit());
-    return readDocument('/auth.md', response);
-  } catch {
-    return null;
-  }
+function loadAuthDocument() {
+  return fetch('https://tools.pylot.dev/auth.md', markdownInit())
+    .then((response) => readDocument('/auth.md', response))
+    .then((document) => document, () => null);
 }
 
-async function loadGuideDocument() {
-  try {
-    const response = await fetch('https://tools.pylot.dev/llms.txt', plainInit());
-    return readDocument('/llms.txt', response);
-  } catch {
-    return null;
-  }
+function loadGuideDocument() {
+  return fetch('https://tools.pylot.dev/llms.txt', plainInit())
+    .then((response) => readDocument('/llms.txt', response))
+    .then((document) => document, () => null);
 }
 
-async function loadSkillDocument() {
-  try {
-    const response = await fetch(
-      'https://tools.pylot.dev/.well-known/agent-skills/report-via-mobile/SKILL.md',
-      markdownInit(),
-    );
-    return readDocument('/.well-known/agent-skills/report-via-mobile/SKILL.md', response);
-  } catch {
-    return null;
-  }
+function loadSkillDocument() {
+  return fetch(
+    'https://tools.pylot.dev/.well-known/agent-skills/report-via-mobile/SKILL.md',
+    markdownInit(),
+  )
+    .then((response) =>
+      readDocument('/.well-known/agent-skills/report-via-mobile/SKILL.md', response),
+    )
+    .then((document) => document, () => null);
 }
 
-async function readDocument(path, response) {
+function readDocument(path, response) {
   if (!response.ok) {
     return null;
   }
-  const text = await response.text();
-  const limited = text.length > MAX_DOCUMENT_LENGTH ? text.slice(0, MAX_DOCUMENT_LENGTH) : text;
-  return { path, text: limited };
+  return response.text().then((text) => {
+    const limited = text.length > MAX_DOCUMENT_LENGTH ? text.slice(0, MAX_DOCUMENT_LENGTH) : text;
+    return { path, text: limited };
+  });
 }
 
 function rankDocuments(documents, query) {
