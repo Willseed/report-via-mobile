@@ -138,15 +138,24 @@ function installSignatureDirectory(build, responses, contentType) {
   build.manifestBytes = Buffer.from(JSON.stringify(manifest));
   build.assets.set(path, Buffer.from(body));
   responses.set('/ngsw.json', new Response(build.manifestBytes));
-  responses.set(
-    path,
-    new Response(body, {
+  responses.set(path, directoryResponse(body, contentType === 'application/json'));
+}
+
+function directoryResponse(body, jsonType) {
+  if (jsonType) {
+    return new Response(body, {
       headers: {
-        'Content-Type': contentType,
+        'Content-Type': 'application/json',
         'X-Agent-Ready-Worker': 'active',
       },
-    }),
-  );
+    });
+  }
+  return new Response(body, {
+    headers: {
+      'Content-Type': 'application/http-message-signatures-directory+json',
+      'X-Agent-Ready-Worker': 'active',
+    },
+  });
 }
 
 test('checks the Web Bot Auth directory when the release publishes it', async () => {

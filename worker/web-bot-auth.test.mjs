@@ -118,13 +118,9 @@ test('signs a directory response that a verifier can check', async () => {
   assert.equal(contentDigest, `sha-256=:${createHash('sha256').update(body).digest('base64')}:`);
   assert.match(signatureInput, /^sig1=\("@authority";req "content-digest"\);/);
   const params = signatureInput.slice('sig1='.length);
-  const match = params.match(
-    new RegExp(
-      '^\\("@authority";req "content-digest"\\);alg="ed25519";keyid="([^"]+)";' +
-        'nonce="[A-Za-z0-9+/]+=*";tag="http-message-signatures-directory";' +
-        'created=(\\d+);expires=(\\d+)$',
-    ),
-  );
+  const signedParams =
+    /^\("@authority";req "content-digest"\);alg="ed25519";keyid="([^"]+)";nonce="[A-Za-z0-9+/]+=*";tag="http-message-signatures-directory";created=(\d+);expires=(\d+)$/;
+  const match = params.match(signedParams);
   assert.ok(match);
   assert.equal(match[1], material.publicKey.kid);
   assert.equal(Number(match[2]), 1700000000);
