@@ -55,6 +55,7 @@ jobs:
         run: |
           node --check worker/link-headers.mjs
           node --check worker/web-bot-auth.mjs
+          node --check worker/agent-search.mjs
           npm run test:worker
           node --test scripts/verify-edge-deployment.test.mjs
 

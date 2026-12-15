@@ -183,7 +183,25 @@ export async function verifyEdgeOnce(baseUrl, expectedBuild, fetchImpl = fetch) 
     Accept: 'text/markdown',
   });
   assert.match(markdown.headers.get('content-type') ?? '', /text\/markdown/i);
-  assert.match(markdownBytes.toString('utf8'), /^# /);
+  const markdownText = markdownBytes.toString('utf8');
+  if (markdownText.startsWith('---\n')) {
+    assert.match(markdownText, /^---\nagent:\n/);
+    assert.match(
+      markdownText,
+      /endpoint: "https:\/\/tools\.pylot\.dev\/\.well-known\/search\?q=\{query\}"/,
+    );
+    assert.match(markdownText, /\n# /);
+  } else {
+    assert.match(markdownText, /^# /);
+  }
+  const homepageText = pageBytes.toString('utf8');
+  if (homepageText.includes('<html')) {
+    assert.ok(homepageText.includes('name="agent:instructions"'));
+    assert.ok(homepageText.includes('name="agent:endpoint"'));
+    assert.ok(homepageText.includes('name="agent:method"'));
+    assert.ok(homepageText.includes('name="agent:documentation"'));
+    assert.ok(homepageText.includes('https://tools.pylot.dev/.well-known/search?q={query}'));
+  }
 
   const { response: auth } = await readResponse(origin, '/auth.md', fetchImpl);
   assert.match(auth.headers.get('content-type') ?? '', /text\/markdown/i);

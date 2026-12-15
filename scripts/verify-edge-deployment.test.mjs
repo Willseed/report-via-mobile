@@ -11,6 +11,7 @@ function fixture({
   strictDynamic = false,
   missingFormAction = false,
   weakStyleCsp = false,
+  markdownBody = '# Site\n',
 } = {}) {
   // These tests compare response bytes and headers; HTML markup is not part of the fixture behavior.
   const homepageBytes = Buffer.from('fixture page');
@@ -110,7 +111,7 @@ function fixture({
     ],
     ['/main-TEST.js', new Response(changedScript ? `${script}changed` : script)],
   ]);
-  const markdownResponse = new Response('# Site\n', {
+  const markdownResponse = new Response(markdownBody, {
     headers: { 'Content-Type': 'text/markdown' },
   });
   const fetchImpl = async (url, options) => {
@@ -180,6 +181,19 @@ test('rejects a Web Bot Auth directory served with the wrong media type', async 
 
 test('checks Edge bytes against the same release manifest', async () => {
   const { fetchImpl, build } = fixture();
+  assert.equal(await verifyEdgeOnce('https://tools.pylot.dev/', build, fetchImpl), 4);
+});
+
+test('accepts agent search front matter before the markdown heading', async () => {
+  const markdownBody = [
+    '---',
+    'agent:',
+    '  endpoint: "https://tools.pylot.dev/.well-known/search?q={query}"',
+    '---',
+    '# Site',
+    '',
+  ].join('\n');
+  const { fetchImpl, build } = fixture({ markdownBody });
   assert.equal(await verifyEdgeOnce('https://tools.pylot.dev/', build, fetchImpl), 4);
 });
 

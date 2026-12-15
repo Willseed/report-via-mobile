@@ -4,6 +4,11 @@ import {
   HTTP_MESSAGE_SIGNATURES_DIRECTORY_PATH,
   serveHttpMessageSignaturesDirectory,
 } from './web-bot-auth.mjs';
+import {
+  AGENT_SEARCH_PATH,
+  AGENT_SEARCH_QUERY_LIMIT,
+  serveAgentSearch,
+} from './agent-search.mjs';
 
 const LINK_TARGET_START = String.fromCodePoint(60);
 const LINK_TARGET_END = String.fromCodePoint(62);
@@ -169,6 +174,10 @@ export default {
       return notFoundResponse();
     }
 
+    if (url.pathname === AGENT_SEARCH_PATH) {
+      return serveAgentSearch(request, url, PUBLIC_ORIGIN);
+    }
+
     if (!isSafeMethod(request.method)) {
       return methodNotAllowedResponse();
     }
@@ -244,7 +253,7 @@ function normalizeRequestUrl(request) {
     url.username ||
     url.password ||
     url.hostname.toLowerCase() !== PUBLIC_HOSTNAME ||
-    url.search.length > MAX_QUERY_LENGTH ||
+    url.search.length > queryLengthLimit(url.pathname) ||
     hasUnsafePathSegment(url.pathname)
   ) {
     return null;
@@ -254,6 +263,10 @@ function normalizeRequestUrl(request) {
   normalizedUrl.pathname = url.pathname;
   normalizedUrl.search = url.search;
   return normalizedUrl;
+}
+
+function queryLengthLimit(pathname) {
+  return pathname === AGENT_SEARCH_PATH ? AGENT_SEARCH_QUERY_LIMIT : MAX_QUERY_LENGTH;
 }
 
 function hasUnsafePathSegment(pathname) {

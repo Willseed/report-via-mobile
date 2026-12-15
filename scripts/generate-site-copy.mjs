@@ -21,6 +21,14 @@ const expectedToolNames = [
 validateCopy();
 
 const publicOrigin = copy.url.replace(/\/$/, '');
+const agentSearchInstructions = [
+  'Use this search API to find relevant content across this site',
+  'with keywords or natural-language queries, instead of crawling individual pages.',
+  'Results are returned in Markdown.',
+].join(' ');
+const agentSearchEndpoint = `${publicOrigin}/.well-known/search?q={query}`;
+const agentSearchDocumentation =
+  'https://developers.cloudflare.com/ai-search/how-to/search-for-agents/';
 const skillPath = '/.well-known/agent-skills/report-via-mobile/SKILL.md';
 const skillUrl = `${publicOrigin}${skillPath}`;
 const mcpCardPath = '/.well-known/mcp/server-card.json';
@@ -156,8 +164,20 @@ function notAction(item) {
   return item === '官方系統' ? '不是官方系統' : `不${item}`;
 }
 
+function renderAgentFrontMatter() {
+  return `---
+agent:
+  instructions: "${agentSearchInstructions}"
+  endpoint: "${agentSearchEndpoint}"
+  method: "GET"
+  documentation: "${agentSearchDocumentation}"
+---
+
+`;
+}
+
 function renderIndexMarkdown() {
-  return `# ${copy.name}
+  return `${renderAgentFrontMatter()}# ${copy.name}
 
 📅 更新日期：${copy.updated}
 
@@ -193,6 +213,7 @@ ${copy.webmcpTools.map((tool) => `- \`${tool.name}\`：${tool.description}`).joi
 
 - [HTML 首頁](${copy.url})：給人使用的 PWA 表單。
 - [Markdown 首頁](${copy.url}index.md)：本文件，供 Agent 與純文字客戶端閱讀。
+- [Search for Agents](${agentSearchEndpoint})：用關鍵字搜尋本站公開文件，不必逐頁爬取。
 - [llms.txt](${copy.url}llms.txt)：給語言模型與 Agent 的精簡說明。
 - [Agent Skill](${skillUrl})：瀏覽器 WebMCP 工具與使用限制。
 - [API catalog](${publicOrigin}${apiCatalogPath})：公開文件與發現資源目錄。
@@ -237,6 +258,7 @@ Agent 請依序使用 \`list_violation_types\`、\`lookup_station\`、\`set_repo
 
 - HTML 首頁：${copy.url}
 - Markdown 首頁：${copy.url}index.md
+- Search for Agents：${agentSearchEndpoint}
 - Agent Skill：${skillUrl}
 - API catalog：${publicOrigin}${apiCatalogPath}
 - MCP server-card：${mcpCardUrl}
@@ -246,7 +268,7 @@ Agent 請依序使用 \`list_violation_types\`、\`lookup_station\`、\`set_repo
 }
 
 function renderAuth() {
-  return `# auth.md — ${copy.name}
+  return `${renderAgentFrontMatter()}# auth.md — ${copy.name}
 
 ${copy.name}是公開的靜態 PWA。${copy.description}
 
@@ -675,6 +697,10 @@ function renderIndexHtml() {
   <link rel="service-desc" type="application/json" href="/.well-known/agent-skills/index.json">
   <link rel="service-desc" type="application/json" href="${mcpCardPath}">
   <link rel="service-doc" type="text/markdown" href="/auth.md">
+  <meta name="agent:instructions" content="${html(agentSearchInstructions)}">
+  <meta name="agent:endpoint" content="${html(agentSearchEndpoint)}">
+  <meta name="agent:method" content="GET">
+  <meta name="agent:documentation" content="${html(agentSearchDocumentation)}">
   <meta property="og:locale" content="zh_TW">
   <meta property="og:type" content="website">
   <meta property="og:title" content="${html(copy.name)}">

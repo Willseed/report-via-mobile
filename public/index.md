@@ -1,3 +1,11 @@
+---
+agent:
+  instructions: "Use this search API to find relevant content across this site with keywords or natural-language queries, instead of crawling individual pages. Results are returned in Markdown."
+  endpoint: "https://tools.pylot.dev/.well-known/search?q={query}"
+  method: "GET"
+  documentation: "https://developers.cloudflare.com/ai-search/how-to/search-for-agents/"
+---
+
 # 台灣交通違規簡訊報案工具
 
 📅 更新日期：2026-08-28
@@ -53,6 +61,7 @@ open_sms_composer 每次都會顯示本次草稿供使用者確認；遠端 Agen
 
 - [HTML 首頁](https://tools.pylot.dev/)：給人使用的 PWA 表單。
 - [Markdown 首頁](https://tools.pylot.dev/index.md)：本文件，供 Agent 與純文字客戶端閱讀。
+- [Search for Agents](https://tools.pylot.dev/.well-known/search?q={query})：用關鍵字搜尋本站公開文件，不必逐頁爬取。
 - [llms.txt](https://tools.pylot.dev/llms.txt)：給語言模型與 Agent 的精簡說明。
 - [Agent Skill](https://tools.pylot.dev/.well-known/agent-skills/report-via-mobile/SKILL.md)：瀏覽器 WebMCP 工具與使用限制。
 - [API catalog](https://tools.pylot.dev/.well-known/api-catalog)：公開文件與發現資源目錄。
