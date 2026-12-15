@@ -1,13 +1,16 @@
 #!/usr/bin/env node
 
-const { execFileSync } = require('node:child_process');
-const fs = require('node:fs');
-const path = require('node:path');
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const workspaceRoot = path.resolve(__dirname, '..');
+const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
+
+const workspaceRoot = path.resolve(scriptDirectory, '..');
 const angularCliPath = path.resolve(workspaceRoot, 'node_modules/@angular/cli/bin/ng.js');
-const normalizeScriptPath = path.resolve(__dirname, 'normalize-ngsw.js');
-const styleCspScriptPath = path.resolve(__dirname, 'write-style-csp.mjs');
+const normalizeScriptPath = path.resolve(scriptDirectory, 'normalize-ngsw.ts');
+const styleCspScriptPath = path.resolve(scriptDirectory, 'write-style-csp.ts');
 const buildArgs = process.argv.slice(2);
 
 process.chdir(workspaceRoot);

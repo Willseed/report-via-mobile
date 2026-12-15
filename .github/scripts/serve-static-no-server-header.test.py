@@ -31,7 +31,7 @@ class ScanServerTest(unittest.TestCase):
                 policy = scan_server.build_content_security_policy(directory)
             self.assertEqual(
                 run.call_args.args[0],
-                ["node", str(SCRIPT_DIRECTORY / "scan-csp-header.mjs")],
+                ["node", str(SCRIPT_DIRECTORY / "scan-csp-header.ts")],
             )
             self.assertEqual(run.call_args.kwargs["input"], homepage.read_bytes())
             self.assertIn("script-src 'sha256-", policy)

@@ -228,7 +228,7 @@ function isReviewedCacheBuster(alert: ZapAlert, instance: ZapInstance): boolean 
 
 /**
  * 只接受本機掃描伺服器的已知 HTTP 限制。正式站的 HTTPS 另由
- * scripts/verify-edge-deployment.mjs 驗證；其他 origin／路徑的警示必須保留。
+ * scripts/verify-edge-deployment.ts 驗證；其他 origin／路徑的警示必須保留。
  */
 function isReviewedHttpHarness(alert: ZapAlert, instance: ZapInstance): boolean {
   return matchesExactAlert(alert, '10106', 2) && instance.uri === 'http://localhost:4200/';

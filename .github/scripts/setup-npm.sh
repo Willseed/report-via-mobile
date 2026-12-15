@@ -6,7 +6,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 
 # Install the CLI's patched runtime from lockfile hashes, excluding its old bundle.
 npm ci --prefix .github/npm --ignore-scripts --no-fund
-node .github/scripts/install-npm-cli.mjs
+node .github/scripts/install-npm-cli.ts
 
 report_npm_bin="$(pwd)/.github/npm/node_modules/.bin"
 report_expected_npm=$(node -p 'require("./package.json").packageManager.replace(/^npm@/, "")')

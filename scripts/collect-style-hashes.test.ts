@@ -8,7 +8,7 @@ import {
   collectBuiltStyleHashes,
   hashStyleText,
   instrumentStyleModule,
-} from './collect-style-hashes.mjs';
+} from './collect-style-hashes.ts';
 
 const MAIN = `
 export const define = value => value;

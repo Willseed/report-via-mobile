@@ -3,13 +3,13 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
-import worker from './link-headers.mjs';
+import worker from './link-headers.ts';
 import {
   HTTP_MESSAGE_SIGNATURES_DIRECTORY_BODY,
   buildDirectoryResponse,
   jwkThumbprint,
   sfString,
-} from './web-bot-auth.mjs';
+} from './web-bot-auth.ts';
 
 const DIRECTORY_URL = 'https://tools.pylot.dev/.well-known/http-message-signatures-directory';
 const DIRECTORY_MEDIA_TYPE = 'application/http-message-signatures-directory+json';

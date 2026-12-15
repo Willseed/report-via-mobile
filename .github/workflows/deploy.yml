@@ -132,4 +132,4 @@ jobs:
           path: dist/report-via-mobile/browser
 
       - name: Verify public Edge responses
-        run: node scripts/verify-edge-deployment.mjs https://tools.pylot.dev/
+        run: node scripts/verify-edge-deployment.ts https://tools.pylot.dev/

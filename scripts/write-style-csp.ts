@@ -5,8 +5,8 @@ import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { JSDOM } from 'jsdom';
-import { collectBuiltStyleHashes } from './collect-style-hashes.mjs';
-import { DEFAULT_CSP_DIRECTIVES } from '../worker/link-headers.mjs';
+import { collectBuiltStyleHashes } from './collect-style-hashes.ts';
+import { DEFAULT_CSP_DIRECTIVES } from '../worker/link-headers.ts';
 
 const AUTO_CSP_META_PATTERN = /(<meta\b[^>]*\bhttp-equiv="Content-Security-Policy"[^>]*\bcontent=")([^"]+)(")/i;
 const HASH_PATTERN = /^'sha256-[A-Za-z0-9+/]{43}='$/;

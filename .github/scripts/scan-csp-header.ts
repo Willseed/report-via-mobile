@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { text } from 'node:stream/consumers';
-import { createHtmlContentSecurityPolicy } from '../../worker/link-headers.mjs';
+import { createHtmlContentSecurityPolicy } from '../../worker/link-headers.ts';
 
 if (process.argv.length !== 2) {
   throw new Error('Pipe the production HTML to standard input; no arguments are accepted.');

@@ -48,7 +48,7 @@ class _NoServerHeaderHandler(http.server.SimpleHTTPRequestHandler):
 
 def build_content_security_policy(directory):
     """Read build hashes through the actual Worker policy builder without altering HTML."""
-    script = Path(__file__).with_name("scan-csp-header.mjs")
+    script = Path(__file__).with_name("scan-csp-header.ts")
     result = subprocess.run(
         ["node", str(script)],
         input=(Path(directory) / "index.html").read_bytes(),
