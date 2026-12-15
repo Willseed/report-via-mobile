@@ -36,6 +36,7 @@ const mcpCardUrl = `${publicOrigin}${mcpCardPath}`;
 const previewWarningLabels = copy.previewWarnings.map((warning) => `\`${warning}\``).join('、');
 const oauthProtectedResourcePath = '/.well-known/oauth-protected-resource';
 const oauthAuthorizationServerPath = '/.well-known/oauth-authorization-server';
+const poppyPath = '/.well-known/poppy.json';
 const apiCatalogPath = '/.well-known/api-catalog';
 const aiCatalogPath = '/.well-known/ai-catalog.json';
 const ardPath = '/.well-known/ard.json';
@@ -106,6 +107,7 @@ writeFileSync(
   'public/.well-known/oauth-authorization-server',
   withTrailingNewline(stringifyJson(renderAuthorizationServerMetadata())),
 );
+writeFileSync('public/.well-known/poppy.json', withTrailingNewline(stringifyJson(renderPoppy())));
 writeFileSync('public/manifest.webmanifest', withTrailingNewline(stringifyJson(renderManifest())));
 
 function validateCopy() {
@@ -221,6 +223,7 @@ ${copy.webmcpTools.map((tool) => `- \`${tool.name}\`：${tool.description}`).joi
 - [llms.txt](${copy.url}llms.txt)：給語言模型與 Agent 的精簡說明。
 - [Agent Skill](${skillUrl})：瀏覽器 WebMCP 工具與使用限制。
 - [API catalog](${publicOrigin}${apiCatalogPath})：公開文件與發現資源目錄。
+- [Personal Agent Protocol](${publicOrigin}${poppyPath})：網站探索文件，只宣告可瀏覽的網站，不提供登入。
 - [MCP server-card](${mcpCardUrl})：宣告沒有託管 MCP transport。
 - [授權與資料使用](${copy.url}auth.md)：anonymous/no-credential 的公開使用說明。
 - [原始碼](${copy.repository})：公開專案原始碼。
@@ -259,6 +262,7 @@ Agent 請依序使用 \`list_violation_types\`、\`lookup_station\`、\`set_repo
 - Search for Agents：${agentSearchEndpoint}
 - Agent Skill：${skillUrl}
 - API catalog：${publicOrigin}${apiCatalogPath}
+- Personal Agent Protocol：${publicOrigin}${poppyPath}
 - MCP server-card：${mcpCardUrl}
 - 授權與資料使用：${copy.url}auth.md
 - 原始碼：${copy.repository}
@@ -285,7 +289,7 @@ ${copy.agentBoundary}
 - \`/.well-known/oauth-protected-resource\`
 - \`/.well-known/oauth-authorization-server\`
 
-這兩份文件描述 anonymous 身分與 no credential。\`register_uri\` 是本文件的唯讀說明，不接受 POST，也不會核發憑證；\`claim_uri\` 只是文件錨點，不是 API。
+這兩份文件描述 anonymous 身分與 no credential。\`register_uri\` 是本文件的唯讀說明，不接受 POST，也不會核發憑證；\`claim_uri\` 只是文件錨點，不是 API。\`/.well-known/poppy.json\` 只宣告本站可供一般瀏覽（\`web: {}\`），沒有 \`auth.issuer\`，也不提供登入、對話端點或受保護 API。
 
 ## 使用限制
 
@@ -300,6 +304,7 @@ ${copy.agentBoundary}
 - [Markdown 首頁](${copy.url}index.md)
 - [Agent Skill](${skillUrl})
 - [API catalog](${publicOrigin}${apiCatalogPath})
+- [Personal Agent Protocol](${publicOrigin}${poppyPath})
 - [MCP server-card](${mcpCardUrl})
 - [原始碼](${copy.repository})
 `;
@@ -466,6 +471,13 @@ function renderApiCatalog() {
       mediaType: 'application/json',
     },
     {
+      id: 'poppy',
+      name: 'Personal Agent Protocol',
+      description: '網站探索用的 poppy.json。只宣告可瀏覽的網站，不提供登入、對話或受保護 API。',
+      url: `${origin}${poppyPath}`,
+      mediaType: 'application/json',
+    },
+    {
       id: 'oauth-protected-resource',
       name: 'OAuth Protected Resource Metadata',
       description: '公開資源的 anonymous/no-credential 探索資訊。',
@@ -513,6 +525,11 @@ function renderApiCatalog() {
         'service-desc': [
           { href: `${origin}${aiCatalogPath}`, type: 'application/json', title: 'AI catalog' },
           { href: `${origin}${ardPath}`, type: 'application/json', title: 'ARD manifest' },
+          {
+            href: `${origin}${poppyPath}`,
+            type: 'application/json',
+            title: 'Personal Agent Protocol',
+          },
           {
             href: `${origin}/manifest.webmanifest`,
             type: 'application/manifest+json',
@@ -562,6 +579,17 @@ function renderServerCard() {
       skills: `${copy.url}.well-known/agent-skills/index.json`,
     },
     notes: `沒有託管 MCP transport。工具僅透過使用者裝置、本站已開啟頁面的 navigator.modelContext 提供瀏覽器 WebMCP；${copy.agentBoundary}`,
+  };
+}
+
+function renderPoppy() {
+  return {
+    protocol_version: '0.1',
+    organization: {
+      name: copy.name,
+      domain: new URL(publicOrigin).hostname,
+    },
+    web: {},
   };
 }
 
@@ -690,6 +718,7 @@ function renderIndexHtml() {
   <link rel="ai-catalog" type="application/json" href="${aiCatalogPath}">
   <link rel="ard" type="application/json" href="${ardPath}">
   <link rel="api-catalog" type="application/linkset+json" href="${apiCatalogPath}">
+  <link rel="describedby" type="application/json" href="${poppyPath}">
   <link rel="describedby" type="application/json" href="${oauthProtectedResourcePath}">
   <link rel="service-desc" type="application/json" href="${oauthAuthorizationServerPath}">
   <link rel="service-desc" type="application/json" href="/.well-known/agent-skills/index.json">

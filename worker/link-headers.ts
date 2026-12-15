@@ -1,4 +1,5 @@
 import aiCatalog from '../public/.well-known/ai-catalog.json' with { type: 'json' };
+import poppyDocument from '../public/.well-known/poppy.json' with { type: 'json' };
 import siteCopy from '../site-copy.json' with { type: 'json' };
 import {
   HTTP_MESSAGE_SIGNATURES_DIRECTORY_PATH,
@@ -32,6 +33,14 @@ const ARD_DISCOVERY_DOCUMENT = Object.freeze({
 });
 const OAUTH_PROTECTED_RESOURCE_PATH = '/.well-known/oauth-protected-resource';
 const OAUTH_AUTHORIZATION_SERVER_PATH = '/.well-known/oauth-authorization-server';
+const POPPY_PATH = '/.well-known/poppy.json';
+const POPPY_METADATA = `${JSON.stringify(poppyDocument, null, 2)}\n`;
+const POPPY_DISCOVERY_DOCUMENT = Object.freeze({
+  body: POPPY_METADATA,
+  contentType: 'application/json; charset=utf-8',
+  cacheControl: 'public, max-age=3600',
+  allowCrossOrigin: true,
+});
 const ALLOWED_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 const CORS_ALLOWED_METHODS = 'GET, HEAD, OPTIONS';
 const SAFE_FORWARD_REQUEST_HEADERS = Object.freeze([
@@ -84,6 +93,11 @@ const DISCOVERY_LINKS = [
     target: '/.well-known/api-catalog',
     rel: 'api-catalog',
     type: 'application/linkset+json',
+  },
+  {
+    target: POPPY_PATH,
+    rel: 'describedby',
+    type: 'application/json',
   },
   {
     target: OAUTH_PROTECTED_RESOURCE_PATH,
@@ -147,6 +161,7 @@ const STATIC_CONTENT_TYPES = new Map([
   [AI_CATALOG_PATH, 'application/json; charset=utf-8'],
   [ARD_MANIFEST_PATH, 'application/json; charset=utf-8'],
   ['/.well-known/api-catalog', 'application/linkset+json; charset=utf-8'],
+  [POPPY_PATH, 'application/json; charset=utf-8'],
   [
     HTTP_MESSAGE_SIGNATURES_DIRECTORY_PATH,
     'application/http-message-signatures-directory+json',
@@ -164,6 +179,7 @@ const STATIC_CONTENT_TYPES = new Map([
 const STATIC_DOCUMENTS = new Map([
   [AI_CATALOG_PATH, ARD_DISCOVERY_DOCUMENT],
   [ARD_MANIFEST_PATH, ARD_DISCOVERY_DOCUMENT],
+  [POPPY_PATH, POPPY_DISCOVERY_DOCUMENT],
 ]);
 
 export default {

@@ -1,0 +1,8 @@
+{
+  "protocol_version": "0.1",
+  "organization": {
+    "name": "台灣交通違規簡訊報案工具",
+    "domain": "tools.pylot.dev"
+  },
+  "web": {}
+}

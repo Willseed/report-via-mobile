@@ -43,6 +43,7 @@ test('adds discovery links and Accept vary to the HTML homepage', async (t) => {
   assert.match(linkHeader, /rel="ard"/);
   assert.match(linkHeader, /\/\.well-known\/ard\.json/);
   assert.match(linkHeader, /rel="api-catalog"/);
+  assert.match(linkHeader, /\/\.well-known\/poppy\.json/);
   assert.match(linkHeader, /\/\.well-known\/oauth-protected-resource/);
   assert.match(linkHeader, /\/\.well-known\/oauth-authorization-server/);
   assert.match(linkHeader, /\/\.well-known\/agent-skills\/index\.json/);
@@ -498,6 +499,47 @@ test('sets content type for static well-known metadata', async (t) => {
   );
 
   assert.equal(response.headers.get('Content-Type'), 'application/linkset+json; charset=utf-8');
+});
+
+void test('serves Personal Agent Protocol discovery from the edge', async (t) => {
+  const source = readFileSync('public/.well-known/poppy.json', 'utf8');
+  let fetchCalls = 0;
+  mockFetch(t, async () => {
+    fetchCalls += 1;
+    return new Response('origin-fallback', {
+      headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+    });
+  });
+
+  const response = await worker.fetch(
+    new Request('https://tools.pylot.dev/.well-known/poppy.json'),
+  );
+  const body = await response.text();
+  const document = JSON.parse(body);
+
+  assert.equal(response.status, 200);
+  assert.equal(body, source);
+  assert.equal(response.headers.get('Content-Type'), 'application/json; charset=utf-8');
+  assert.equal(response.headers.get('Access-Control-Allow-Origin'), '*');
+  assert.equal(response.headers.get('Access-Control-Allow-Methods'), 'GET, HEAD, OPTIONS');
+  assert.equal(response.headers.get('Access-Control-Allow-Credentials'), null);
+  assert.equal(response.headers.get('Cache-Control'), 'public, max-age=3600');
+  assert.equal(response.headers.get('X-Agent-Ready-Worker'), 'active');
+  assert.equal(document.protocol_version, '0.1');
+  assert.equal(document.organization.name, '台灣交通違規簡訊報案工具');
+  assert.equal(document.organization.domain, 'tools.pylot.dev');
+  assert.deepEqual(document.web, {});
+  assert.equal(Object.hasOwn(document, 'auth'), false);
+  assert.equal(Object.hasOwn(document, 'agent'), false);
+  assert.equal(Object.hasOwn(document, 'apis'), false);
+  assert.equal(fetchCalls, 0);
+
+  const headResponse = await worker.fetch(
+    new Request('https://tools.pylot.dev/.well-known/poppy.json', { method: 'HEAD' }),
+  );
+  assert.equal(headResponse.status, 200);
+  assert.equal(await headResponse.text(), '');
+  assert.equal(headResponse.headers.get('Content-Type'), 'application/json; charset=utf-8');
 });
 
 test('serves ARD manifests from the edge with public CORS', async (t) => {
