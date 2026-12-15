@@ -73,7 +73,23 @@ function bodyAfterAgentFrontMatter(markdown, label) {
     ),
     `${label} must advertise the search documentation.`,
   );
-  return markdown.slice(closing + '\n---\n'.length).replace(/^(?:\r?\n)+/, '');
+  return withoutLeadingBlankLines(markdown.slice(closing + '\n---\n'.length));
+}
+
+function withoutLeadingBlankLines(value) {
+  let start = 0;
+  while (start < value.length) {
+    if (value.startsWith('\r\n', start)) {
+      start += 2;
+      continue;
+    }
+    if (value.startsWith('\n', start)) {
+      start += 1;
+      continue;
+    }
+    break;
+  }
+  return value.slice(start);
 }
 
 function validateCatalog(catalog) {
