@@ -22,7 +22,7 @@ We welcome focused contributions such as:
 
 ## Development setup
 
-CI uses Node.js 24.22.1 LTS from `.nvmrc` and npm 11.21.1 from `package.json`.
+CI uses Node.js 26.15.0 LTS from `.nvmrc` and npm 11.21.1 from `package.json`.
 Use the same versions locally.
 
 ```bash

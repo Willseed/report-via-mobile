@@ -71,7 +71,7 @@ Nominatim 仍可能依各自政策處理網路請求資料；如需清除本站�
 
 ### 本機開發
 
-使用 Node.js 24.22.1 LTS（版本集中於 `.nvmrc`）及 npm 11.21.1，與 CI 一致。
+使用 Node.js 26.15.0 LTS（版本集中於 `.nvmrc`）及 npm 11.21.1，與 CI 一致。
 
 ```bash
 nvm install
