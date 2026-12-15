@@ -12,6 +12,7 @@ All responses mirror its cross-origin isolation headers, including worker script
 
 import argparse
 import http.server
+import os
 from pathlib import Path
 import subprocess
 
@@ -49,11 +50,15 @@ class _NoServerHeaderHandler(http.server.SimpleHTTPRequestHandler):
 def build_content_security_policy(directory):
     """Read build hashes through the actual Worker policy builder without altering HTML."""
     script = Path(__file__).with_name("scan-csp-header.ts")
+    hook = Path(__file__).resolve().parents[2] / "scripts/register-mjs-to-ts.ts"
+    env = os.environ.copy()
+    env["NODE_OPTIONS"] = f"{env.get('NODE_OPTIONS', '')} --import={hook}".strip()
     result = subprocess.run(
         ["node", str(script)],
         input=(Path(directory) / "index.html").read_bytes(),
         check=True,
         capture_output=True,
+        env=env,
     )
     return result.stdout.decode("utf8").strip()
 

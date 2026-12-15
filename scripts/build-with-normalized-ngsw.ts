@@ -12,14 +12,13 @@ const angularCliPath = path.resolve(workspaceRoot, 'node_modules/@angular/cli/bi
 const normalizeScriptPath = path.resolve(scriptDirectory, 'normalize-ngsw.ts');
 const styleCspScriptPath = path.resolve(scriptDirectory, 'write-style-csp.ts');
 const specifierHookPath = path.resolve(scriptDirectory, 'register-mjs-to-ts.ts');
-const SEPARATED_CLI_OPTIONS = {
-  '--configuration': 'configuration',
-  '-c': 'configuration',
-  '--output-path': 'outputPath',
-  '-o': 'outputPath',
-  '--project': 'project',
-};
-const CLI_OPTION_FIELDS = new Set(Object.values(SEPARATED_CLI_OPTIONS));
+const SEPARATED_CLI_OPTIONS = new Map([
+  ['--configuration', 'configuration'],
+  ['-c', 'configuration'],
+  ['--output-path', 'outputPath'],
+  ['-o', 'outputPath'],
+  ['--project', 'project'],
+]);
 const buildArgs = process.argv.slice(2);
 
 process.chdir(workspaceRoot);
@@ -116,7 +115,7 @@ function consumeCliOption(cliOptions, pendingArgs, arg) {
 }
 
 function getSeparatedCliOptionKey(arg) {
-  return SEPARATED_CLI_OPTIONS[arg];
+  return SEPARATED_CLI_OPTIONS.get(arg);
 }
 
 function getInlineCliOption(arg) {
@@ -136,11 +135,22 @@ function getInlineCliOption(arg) {
 }
 
 function assignCliOptionValue(cliOptions, optionKey, value) {
-  if (!CLI_OPTION_FIELDS.has(optionKey)) {
-    throw new Error(`Unsupported CLI option key "${optionKey}".`);
+  if (optionKey === 'configuration') {
+    cliOptions.configuration = value;
+    return;
   }
 
-  cliOptions[optionKey] = value;
+  if (optionKey === 'outputPath') {
+    cliOptions.outputPath = value;
+    return;
+  }
+
+  if (optionKey === 'project') {
+    cliOptions.project = value;
+    return;
+  }
+
+  throw new Error(`Unsupported CLI option key "${optionKey}".`);
 }
 
 function resolveProjectName(workspace, cliOptions) {
