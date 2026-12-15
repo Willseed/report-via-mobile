@@ -1,5 +1,9 @@
 import aiCatalog from '../public/.well-known/ai-catalog.json' with { type: 'json' };
 import siteCopy from '../site-copy.json' with { type: 'json' };
+import {
+  HTTP_MESSAGE_SIGNATURES_DIRECTORY_PATH,
+  serveHttpMessageSignaturesDirectory,
+} from './web-bot-auth.mjs';
 
 const LINK_TARGET_START = String.fromCodePoint(60);
 const LINK_TARGET_END = String.fromCodePoint(62);
@@ -138,6 +142,10 @@ const STATIC_CONTENT_TYPES = new Map([
   [AI_CATALOG_PATH, 'application/json; charset=utf-8'],
   [ARD_MANIFEST_PATH, 'application/json; charset=utf-8'],
   ['/.well-known/api-catalog', 'application/linkset+json; charset=utf-8'],
+  [
+    HTTP_MESSAGE_SIGNATURES_DIRECTORY_PATH,
+    'application/http-message-signatures-directory+json',
+  ],
   [OAUTH_PROTECTED_RESOURCE_PATH, 'application/json; charset=utf-8'],
   [OAUTH_AUTHORIZATION_SERVER_PATH, 'application/json; charset=utf-8'],
   ['/.well-known/agent-skills/index.json', 'application/json; charset=utf-8'],
@@ -154,7 +162,7 @@ const STATIC_DOCUMENTS = new Map([
 ]);
 
 export default {
-  async fetch(request) {
+  async fetch(request, env) {
     const url = normalizeRequestUrl(request);
 
     if (!url) {
@@ -169,6 +177,10 @@ export default {
       return isCorsDocumentPath(url.pathname)
         ? corsPreflightResponse()
         : methodNotAllowedResponse();
+    }
+
+    if (url.pathname === HTTP_MESSAGE_SIGNATURES_DIRECTORY_PATH) {
+      return serveHttpMessageSignaturesDirectory(request, env);
     }
 
     const staticDocumentResponse = serveStaticDocument(request, url.pathname);
