@@ -11,7 +11,7 @@ permissions:
 jobs:
   e2e:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 8
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -30,8 +30,68 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .angular/cache
-          key: ${{ runner.os }}-angular-${{ hashFiles('package-lock.json', 'angular.json', 'ngsw-config.json', 'tsconfig*.json') }}-${{ github.sha }}
+          key: ${{ runner.os }}-angular-chromium-${{ hashFiles('package-lock.json', 'angular.json', 'ngsw-config.json', 'tsconfig*.json') }}-${{ github.sha }}
           restore-keys: |
+            ${{ runner.os }}-angular-chromium-${{ hashFiles('package-lock.json', 'angular.json', 'ngsw-config.json', 'tsconfig*.json') }}-
+            ${{ runner.os }}-angular-${{ hashFiles('package-lock.json', 'angular.json', 'ngsw-config.json', 'tsconfig*.json') }}-
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-playwright-
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Install Playwright browsers
+        run: ./node_modules/.bin/playwright install chromium --with-deps
+
+      - name: Run Chromium E2E tests
+        run: npm run e2e -- --project=chromium --project=mobile-chrome
+
+      - name: Save Angular CLI artifacts
+        if: ${{ !cancelled() }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .angular/cache
+          key: ${{ runner.os }}-angular-chromium-${{ hashFiles('package-lock.json', 'angular.json', 'ngsw-config.json', 'tsconfig*.json') }}-${{ github.sha }}
+
+      - name: Upload test results
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report-chromium
+          path: playwright-report/
+          retention-days: 7
+
+  e2e-webkit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: ".nvmrc"
+          cache: "npm"
+          cache-dependency-path: package-lock.json
+
+      - name: Setup npm
+        run: bash .github/scripts/setup-npm.sh
+
+      - name: Restore Angular CLI artifacts
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .angular/cache
+          key: ${{ runner.os }}-angular-webkit-${{ hashFiles('package-lock.json', 'angular.json', 'ngsw-config.json', 'tsconfig*.json') }}-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-angular-webkit-${{ hashFiles('package-lock.json', 'angular.json', 'ngsw-config.json', 'tsconfig*.json') }}-
             ${{ runner.os }}-angular-${{ hashFiles('package-lock.json', 'angular.json', 'ngsw-config.json', 'tsconfig*.json') }}-
 
       - name: Cache Playwright browsers
@@ -48,28 +108,54 @@ jobs:
       - name: Install Playwright browsers
         run: ./node_modules/.bin/playwright install chromium webkit --with-deps
 
-      - name: Run E2E tests
-        run: npm run e2e -- --project=chromium --project=mobile-chrome --project=webkit --project=mobile-safari
-
-      - name: Build production with strict style CSP
-        run: npm run build -- --configuration production
-
-      - name: Verify production CSP and real PWA behavior
-        run: npm run e2e:csp
+      - name: Run WebKit E2E and production CSP
+        run: |
+          set -u
+          e2e_status=0
+          csp_status=0
+          npm run e2e -- --project=webkit --project=mobile-safari &
+          e2e_pid=$!
+          ready=0
+          for _ in $(seq 1 120); do
+            if ! kill -0 "$e2e_pid" 2>/dev/null; then
+              break
+            fi
+            if curl -sf -o /dev/null --max-time 2 http://127.0.0.1:4200/ \
+              || curl -sf -o /dev/null --max-time 2 http://localhost:4200/; then
+              ready=1
+              break
+            fi
+            sleep 1
+          done
+          if [ "$ready" -eq 1 ]; then
+            if npm run build -- --configuration production; then
+              npm run e2e:csp || csp_status=$?
+            else
+              csp_status=1
+            fi
+          else
+            echo "E2E server was not ready; production CSP did not run."
+            csp_status=1
+          fi
+          wait "$e2e_pid" || e2e_status=$?
+          if [ "$e2e_status" -ne 0 ] || [ "$csp_status" -ne 0 ]; then
+            echo "webkit e2e exit ${e2e_status}, csp exit ${csp_status}"
+            exit 1
+          fi
 
       - name: Save Angular CLI artifacts
         if: ${{ !cancelled() }}
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .angular/cache
-          key: ${{ runner.os }}-angular-${{ hashFiles('package-lock.json', 'angular.json', 'ngsw-config.json', 'tsconfig*.json') }}-${{ github.sha }}
+          key: ${{ runner.os }}-angular-webkit-${{ hashFiles('package-lock.json', 'angular.json', 'ngsw-config.json', 'tsconfig*.json') }}-${{ github.sha }}
 
       - name: Upload test results
         if: always()
         continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright-report
+          name: playwright-report-webkit
           path: playwright-report/
           retention-days: 7
 
