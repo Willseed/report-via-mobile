@@ -227,7 +227,11 @@ async function contentDigestHeader(body) {
 }
 
 function sfString(value) {
-  return `"${value.replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"`;
+  const backslash = String.fromCodePoint(92);
+  const escaped = value
+    .replaceAll(backslash, String.raw`\\`)
+    .replaceAll('"', String.raw`\"`);
+  return `"${escaped}"`;
 }
 
 function base64Encode(bytes) {
