@@ -226,12 +226,17 @@ async function contentDigestHeader(body) {
   return `sha-256=:${base64Encode(new Uint8Array(digest))}:`;
 }
 
-function sfString(value) {
+export function sfString(value) {
   const backslash = String.fromCodePoint(92);
-  const escaped = value
-    .replaceAll(backslash, String.raw`\\`)
-    .replaceAll('"', String.raw`\"`);
-  return `"${escaped}"`;
+  const quote = String.fromCodePoint(34);
+  let escaped = '';
+  for (const character of value) {
+    if (character === backslash || character === quote) {
+      escaped += backslash;
+    }
+    escaped += character;
+  }
+  return `${quote}${escaped}${quote}`;
 }
 
 function base64Encode(bytes) {

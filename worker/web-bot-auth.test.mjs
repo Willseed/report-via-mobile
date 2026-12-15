@@ -8,6 +8,7 @@ import {
   HTTP_MESSAGE_SIGNATURES_DIRECTORY_BODY,
   buildDirectoryResponse,
   jwkThumbprint,
+  sfString,
 } from './web-bot-auth.mjs';
 
 const DIRECTORY_URL = 'https://tools.pylot.dev/.well-known/http-message-signatures-directory';
@@ -18,6 +19,17 @@ test('uses the RFC 8037 Ed25519 JWK thumbprint', async () => {
     await jwkThumbprint('JrQLj5P_89iXES9-vFgrIy29clF9CC_oPPsw3c5D0bs'),
     'poqkLGiymh_W0uP6PZFw-dvez3QJT5SolqXBCW38r0U',
   );
+});
+
+test('quotes structured field strings without leaving raw quotes or backslashes', () => {
+  const backslash = String.fromCodePoint(92);
+  const quote = String.fromCodePoint(34);
+  assert.equal(sfString('ed25519'), `${quote}ed25519${quote}`);
+  assert.equal(
+    sfString(`${backslash}${quote}`),
+    `${quote}${backslash}${backslash}${backslash}${quote}${quote}`,
+  );
+  assert.equal(sfString('').includes(backslash), false);
 });
 
 test('publishes the Ed25519 directory without a private key', async (t) => {
