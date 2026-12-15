@@ -35,7 +35,8 @@ validateCatalog(ardManifest);
 assert.deepEqual(ardManifest, aiCatalog, 'ARD aliases must publish the same entries.');
 validateServerCard(serverCard);
 assert.equal(skillsIndex.skills?.[0]?.name, 'report-via-mobile');
-assert.match(authMarkdown.split(/\r?\n/, 1)[0], /^# .*auth\.md/i);
+const authBody = bodyAfterAgentFrontMatter(authMarkdown, 'auth.md');
+assert.match(authBody.split(/\r?\n/, 1)[0], /^# .*auth\.md/i);
 assert.deepEqual(
   aiCatalog.entries.find((entry) => entry.identifier.endsWith(':skill:report-via-mobile'))
     ?.capabilities,
@@ -46,6 +47,34 @@ assert.deepEqual(
     ?.capabilities,
   expectedWebMcpTools,
 );
+
+function bodyAfterAgentFrontMatter(markdown, label) {
+  assert.ok(markdown.startsWith('---\nagent:\n'), `${label} must open with agent front matter.`);
+  const closing = markdown.indexOf('\n---\n');
+  assert.ok(closing > 0, `${label} front matter must be closed.`);
+  const frontMatter = markdown.slice(0, closing);
+  const instructions = [
+    'Use this search API to find relevant content across this site',
+    'with keywords or natural-language queries, instead of crawling individual pages.',
+    'Results are returned in Markdown.',
+  ].join(' ');
+  assert.ok(
+    frontMatter.includes(`instructions: "${instructions}"`),
+    `${label} must advertise the search instructions.`,
+  );
+  assert.ok(
+    frontMatter.includes('endpoint: "https://tools.pylot.dev/.well-known/search?q={query}"'),
+    `${label} must advertise the search endpoint.`,
+  );
+  assert.ok(frontMatter.includes('method: "GET"'), `${label} must advertise GET.`);
+  assert.ok(
+    frontMatter.includes(
+      'documentation: "https://developers.cloudflare.com/ai-search/how-to/search-for-agents/"',
+    ),
+    `${label} must advertise the search documentation.`,
+  );
+  return markdown.slice(closing + '\n---\n'.length).replace(/^(?:\r?\n)+/, '');
+}
 
 function validateCatalog(catalog) {
   assert.equal(catalog.specVersion, '1.0');
