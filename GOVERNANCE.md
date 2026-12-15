@@ -49,7 +49,7 @@ responsibilities are visible in-repo.
 - Changes are expected to merge through pull requests, not undocumented direct pushes.
 - GitHub `main` protection now enforces pull-request merges with one approving review,
   dismissal of stale approvals, and the required checks `build / build`, `e2e`,
-  `Codacy Analysis`, and `分析程式碼`.
+  `e2e-webkit`, `Codacy Analysis`, and `分析程式碼`.
 - While `main` branch protection is not enforcing `require_code_owner_reviews`
   automatically, maintainers should make sure the approving review also satisfies the
   documented code-owner policy.
