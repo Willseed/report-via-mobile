@@ -501,7 +501,7 @@ test('sets content type for static well-known metadata', async (t) => {
   assert.equal(response.headers.get('Content-Type'), 'application/linkset+json; charset=utf-8');
 });
 
-test('serves Personal Agent Protocol discovery from the edge', async (t) => {
+void test('serves Personal Agent Protocol discovery from the edge', async (t) => {
   const source = readFileSync('public/.well-known/poppy.json', 'utf8');
   let fetchCalls = 0;
   mockFetch(t, async () => {
