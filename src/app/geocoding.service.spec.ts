@@ -60,7 +60,7 @@ describe('GeocodingService', () => {
 
   it('resolves a position, falls back to high accuracy, and maps geolocation errors', async () => {
     const position = { coords: { latitude: 25.033, longitude: 121.565 } } as GeolocationPosition;
-    const success = vi.fn((resolve: PositionCallback) => resolve(position));
+    const success = vi.fn((resolve: PositionCallback) => { resolve(position); });
     vi.stubGlobal('navigator', { geolocation: { getCurrentPosition: success } });
     await expect(service.getCurrentPosition()).resolves.toBe(position);
     expect(success).toHaveBeenCalledTimes(1);

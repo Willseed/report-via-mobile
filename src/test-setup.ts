@@ -3,15 +3,13 @@ function installObserver(): void {
 
   class IntersectionObserver {
     observe(): void {
-      // no-op for tests
+      return;
     }
-
     unobserve(): void {
-      // no-op for tests
+      return;
     }
-
     disconnect(): void {
-      // no-op for tests
+      return;
     }
   }
 
@@ -19,10 +17,10 @@ function installObserver(): void {
     IntersectionObserver as unknown as typeof globalThis.IntersectionObserver;
 }
 
-function installStorage(key: 'localStorage' | 'sessionStorage'): void {
-  const current = globalThis[key];
+function installStorage(name: 'localStorage' | 'sessionStorage'): void {
+  const current: Partial<Storage> =
+    name === 'localStorage' ? globalThis.localStorage : globalThis.sessionStorage;
   if (
-    current &&
     typeof current.getItem === 'function' &&
     typeof current.setItem === 'function' &&
     typeof current.clear === 'function'
@@ -38,20 +36,24 @@ function installStorage(key: 'localStorage' | 'sessionStorage'): void {
     clear() {
       store.clear();
     },
-    getItem(name) {
-      return store.get(name) ?? null;
+    getItem(itemName) {
+      return store.get(itemName) ?? null;
     },
     key(index) {
-      return [...store.keys()][index] ?? null;
+      return index < 0 ? null : (Array.from(store.keys()).at(index) ?? null);
     },
-    removeItem(name) {
-      store.delete(name);
+    removeItem(itemName) {
+      store.delete(itemName);
     },
-    setItem(name, value) {
-      store.set(name, String(value));
+    setItem(itemName, value) {
+      store.set(itemName, String(value));
     },
   };
-  Object.defineProperty(globalThis, key, { configurable: true, value: storage });
+  if (name === 'localStorage') {
+    Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: storage });
+    return;
+  }
+  Object.defineProperty(globalThis, 'sessionStorage', { configurable: true, value: storage });
 }
 
 installObserver();

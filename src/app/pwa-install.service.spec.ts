@@ -4,10 +4,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Subject } from 'rxjs';
 import { PwaInstallService } from './pwa-install.service';
 
-function installEvent(prompt: ReturnType<typeof vi.fn>): Event & { prompt: typeof prompt } {
+function installEvent(prompt: ReturnType<typeof vi.fn>, preventDefault = vi.fn()) {
   const event = new Event('beforeinstallprompt') as Event & { prompt: typeof prompt };
   event.prompt = prompt;
-  Object.defineProperty(event, 'preventDefault', { value: vi.fn() });
+  Object.defineProperty(event, 'preventDefault', { value: preventDefault });
   return event;
 }
 
@@ -30,9 +30,10 @@ describe('PwaInstallService', () => {
     expect(service.canInstall()).toBeNull();
 
     service.init();
-    const accepted = installEvent(vi.fn().mockResolvedValue({ outcome: 'accepted' }));
+    const prevented = vi.fn();
+    const accepted = installEvent(vi.fn().mockResolvedValue({ outcome: 'accepted' }), prevented);
     globalThis.dispatchEvent(accepted);
-    expect(accepted.preventDefault).toHaveBeenCalled();
+    expect(prevented).toHaveBeenCalled();
     expect(service.canInstall()).toBeTruthy();
     await vi.waitFor(() => {
       expect(open).toHaveBeenCalledWith('可將此應用安裝至主畫面', '安裝', { duration: 8000 });

@@ -116,14 +116,14 @@ describe('WebMcpService', () => {
   it('registers exactly five browser tools and ignores incomplete contexts', () => {
     const info = vi.spyOn(console, 'info').mockImplementation(() => undefined);
     const unavailable = boot();
-    expect(() => unavailable.init()).not.toThrow();
+    expect(() => { unavailable.init(); }).not.toThrow();
     unavailable.init();
     expect(unavailable.registered()).toBe(false);
     expect(info).toHaveBeenCalledOnce();
     expect(info).toHaveBeenCalledWith('WebMCP is unavailable; continuing without browser tools.');
 
     const incomplete = boot({ modelContext: { registerTool: 'not a function' } });
-    expect(() => incomplete.init()).not.toThrow();
+    expect(() => { incomplete.init(); }).not.toThrow();
     expect(incomplete.registered()).toBe(false);
 
     const serverContext = { registerTool: vi.fn() };

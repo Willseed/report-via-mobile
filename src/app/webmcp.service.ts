@@ -95,6 +95,15 @@ interface FormData {
   readonly station: StationData | null;
 }
 
+interface PendingReport {
+  address?: string;
+  station?: PoliceStation | null;
+  violation?: string;
+  plates?: readonly string[];
+}
+
+interface ReportEdit { args: Record<string, unknown>; draft: PendingReport; changed: string[]; }
+
 interface WebMcpFailure {
   readonly ok: false;
   readonly error: {
@@ -112,10 +121,6 @@ interface Coordinates {
   readonly lng: number;
 }
 
-/**
- * Angular 22.3 內建 WebMCP 規格的全域型別（Document.modelContext），此處沿用其
- * `WebMCP.ModelContext` 並補上未涵蓋的 provideContext 與 Navigator.modelContext。
- */
 type RuntimeModelContext = WebMCP.ModelContext & {
   provideContext?(context: { tools: WebMcpToolDefinition[] }): void;
 };
@@ -154,6 +159,10 @@ function textProp(
   extra: Omit<JsonSchemaProperty, 'type' | 'description'> = {},
 ): JsonSchemaProperty {
   return { type: 'string', description, ...extra };
+}
+
+function numberProp(description: string, minimum: number, maximum: number): JsonSchemaProperty {
+  return { type: 'number', description, minimum, maximum };
 }
 
 function tool(
@@ -241,18 +250,8 @@ export class WebMcpService implements OnDestroy {
               maxLength: ADDRESS_MAX_LENGTH,
             }),
             district,
-            lat: {
-              type: 'number',
-              description: ZH_TW.webmcp.latitudeDescription,
-              minimum: -90,
-              maximum: 90,
-            },
-            lng: {
-              type: 'number',
-              description: ZH_TW.webmcp.longitudeDescription,
-              minimum: -180,
-              maximum: 180,
-            },
+            lat: numberProp(ZH_TW.webmcp.latitudeDescription, -90, 90),
+            lng: numberProp(ZH_TW.webmcp.longitudeDescription, -180, 180),
           },
           anyOf: [
             { required: ['address'] },
@@ -362,80 +361,84 @@ export class WebMcpService implements OnDestroy {
   }
 
   private setReportForm(input: unknown) {
-    const args = this.inputRecord(input);
     const changed: string[] = [];
-    let nextAddress: string | undefined;
-    let nextStation: PoliceStation | null | undefined;
-    let nextViolation: string | undefined;
-    let nextPlates: readonly string[] | undefined;
-
-    if (this.hasDataProperty(args, 'address')) {
-      const address = this.ownValue(args, 'address');
-      if (typeof address !== 'string') {
-        return this.failure('invalid_address', ZH_TW.webmcp.invalidAddress);
-      }
-
-      nextAddress = normalizeAddress(address.trim());
-      if (nextAddress.length > ADDRESS_MAX_LENGTH) {
-        return this.failure('address_too_long', ZH_TW.webmcp.addressTooLong);
-      }
-      nextStation = nextAddress ? this.stationLookup.findStation(nextAddress) : null;
-      changed.push('address');
-    }
-
-    if (this.hasDataProperty(args, 'district')) {
-      const district = this.ownValue(args, 'district');
-      const districtValue = typeof district === 'string' ? district.trim() : '';
-      if (!isDistrict(districtValue)) {
-        return this.failure('invalid_district', ZH_TW.webmcp.invalidDistrict);
-      }
-
-      const station = this.findStationByDistrict(districtValue);
-      if (!station) return this.failure('station_not_found', ZH_TW.webmcp.stationNotFound);
-      nextStation = station;
-      changed.push('district');
-    }
-
-    if (this.hasDataProperty(args, 'violation')) {
-      const violation = this.ownValue(args, 'violation');
-      if (typeof violation !== 'string') {
-        return this.failure('invalid_violation', ZH_TW.webmcp.invalidViolation);
-      }
-      nextViolation = violation.trim();
-      if (nextViolation.length > VIOLATION_MAX_LENGTH) {
-        return this.failure('violation_too_long', ZH_TW.webmcp.violationTooLong);
-      }
-      changed.push('violation');
-    }
-
-    if (this.hasDataProperty(args, 'plates')) {
-      const plates = this.readPlates(args);
-      if (plates === 'invalid') return this.failure('invalid_plates', ZH_TW.webmcp.invalidPlates);
-      if (plates === 'too_many') {
-        return this.failure('too_many_plates', ZH_TW.webmcp.tooManyPlates);
-      }
-      if (plates === 'too_long') {
-        return this.failure('license_plate_too_long', ZH_TW.webmcp.licensePlateTooLong);
-      }
-      nextPlates = plates;
-      changed.push('plates');
-    }
+    const edit: ReportEdit = { args: this.inputRecord(input), draft: {}, changed };
+    const failure =
+      this.assignReportAddress(edit) ?? this.assignReportDistrict(edit) ??
+      this.assignReportViolation(edit) ?? this.assignReportPlates(edit);
+    if (failure) return failure;
 
     this.location.clearAddressDebounce();
     this.form.clearViolationDebounce();
-    if (nextAddress !== undefined) this.form.setAddress(nextAddress);
-    if (nextStation !== undefined) this.form.setSelectedStation(nextStation);
-    if (nextViolation !== undefined) this.form.setViolation(nextViolation);
-    if (nextPlates !== undefined) {
-      this.form.setLicensePlates(nextPlates);
-      if (nextPlates.length > 0) this.form.showLicensePlateField();
-    }
+    this.commitReportDraft(edit.draft);
+    return { ok: true, form: this.currentFormData(), changed };
+  }
 
-    return {
-      ok: true,
-      form: this.currentFormData(),
-      changed,
-    };
+  private assignReportAddress(edit: ReportEdit): WebMcpFailure | undefined {
+    if (!this.hasDataProperty(edit.args, 'address')) return undefined;
+    const address = this.ownValue(edit.args, 'address');
+    if (typeof address !== 'string') {
+      return this.failure('invalid_address', ZH_TW.webmcp.invalidAddress);
+    }
+    const nextAddress = normalizeAddress(address.trim());
+    if (nextAddress.length > ADDRESS_MAX_LENGTH) {
+      return this.failure('address_too_long', ZH_TW.webmcp.addressTooLong);
+    }
+    edit.draft.address = nextAddress;
+    edit.draft.station = nextAddress ? this.stationLookup.findStation(nextAddress) : null;
+    edit.changed.push('address');
+    return undefined;
+  }
+
+  private assignReportDistrict(edit: ReportEdit): WebMcpFailure | undefined {
+    if (!this.hasDataProperty(edit.args, 'district')) return undefined;
+    const district = this.ownValue(edit.args, 'district');
+    const districtValue = typeof district === 'string' ? district.trim() : '';
+    if (!isDistrict(districtValue)) {
+      return this.failure('invalid_district', ZH_TW.webmcp.invalidDistrict);
+    }
+    const station = this.findStationByDistrict(districtValue);
+    if (!station) return this.failure('station_not_found', ZH_TW.webmcp.stationNotFound);
+    edit.draft.station = station;
+    edit.changed.push('district');
+    return undefined;
+  }
+
+  private assignReportViolation(edit: ReportEdit): WebMcpFailure | undefined {
+    if (!this.hasDataProperty(edit.args, 'violation')) return undefined;
+    const violation = this.ownValue(edit.args, 'violation');
+    if (typeof violation !== 'string') {
+      return this.failure('invalid_violation', ZH_TW.webmcp.invalidViolation);
+    }
+    const nextViolation = violation.trim();
+    if (nextViolation.length > VIOLATION_MAX_LENGTH) {
+      return this.failure('violation_too_long', ZH_TW.webmcp.violationTooLong);
+    }
+    edit.draft.violation = nextViolation;
+    edit.changed.push('violation');
+    return undefined;
+  }
+
+  private assignReportPlates(edit: ReportEdit): WebMcpFailure | undefined {
+    if (!this.hasDataProperty(edit.args, 'plates')) return undefined;
+    const plates = this.readPlates(edit.args);
+    if (plates === 'invalid') return this.failure('invalid_plates', ZH_TW.webmcp.invalidPlates);
+    if (plates === 'too_many') return this.failure('too_many_plates', ZH_TW.webmcp.tooManyPlates);
+    if (plates === 'too_long') {
+      return this.failure('license_plate_too_long', ZH_TW.webmcp.licensePlateTooLong);
+    }
+    edit.draft.plates = plates;
+    edit.changed.push('plates');
+    return undefined;
+  }
+
+  private commitReportDraft(draft: PendingReport): void {
+    if (draft.address !== undefined) this.form.setAddress(draft.address);
+    if (draft.station !== undefined) this.form.setSelectedStation(draft.station);
+    if (draft.violation !== undefined) this.form.setViolation(draft.violation);
+    if (draft.plates === undefined) return;
+    this.form.setLicensePlates(draft.plates);
+    if (draft.plates.length > 0) this.form.showLicensePlateField();
   }
 
   private async openSmsComposer() {
@@ -578,10 +581,10 @@ export class WebMcpService implements OnDestroy {
   }
 
   private modelContext(): RuntimeModelContext | null {
-    const documentModelContext = globalThis.document?.modelContext;
+    const documentModelContext = globalThis.document.modelContext;
     if (isModelContext(documentModelContext)) return documentModelContext;
 
-    const navigatorModelContext = globalThis.navigator?.modelContext;
+    const navigatorModelContext = globalThis.navigator.modelContext;
     return isModelContext(navigatorModelContext) ? navigatorModelContext : null;
   }
 

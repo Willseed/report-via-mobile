@@ -21,8 +21,8 @@ describe('SmsPreview', () => {
     expect(show('').querySelector('.sms-preview')).toBeNull();
 
     const host = show('測試');
-    expect(host.querySelector('.sms-bubble')?.textContent?.trim()).toBe('測試');
-    expect(host.querySelector('.sms-char-count')?.textContent?.trim()).toBe(
+    expect(host.querySelector('.sms-bubble')?.textContent.trim()).toBe('測試');
+    expect(host.querySelector('.sms-char-count')?.textContent.trim()).toBe(
       `2 / ${SMS_CHAR_LIMIT} 字`,
     );
     expect(host.querySelector('.sms-length-warning')).toBeNull();
