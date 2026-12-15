@@ -154,6 +154,7 @@ npm start
 - `/.well-known/mcp/server-card.json`：宣告本專案沒有託管 MCP transport 的 server card。
 - `/.well-known/http-message-signatures-directory`：Web Bot Auth 公鑰目錄（JWKS），供接收端驗證本站簽署的 bot 或 agent 請求。
 - `/auth.md`：授權與資料使用限制說明。
+- `/.well-known/search`：Search for Agents。用 `q` 搜尋公開文件，回傳 Markdown。
 
 相容的瀏覽器代理程式也可能透過 `navigator.modelContext` 取得瀏覽器 WebMCP 工具；
 這些工具不構成託管 MCP server 或受保護 API。工具只有 `list_violation_types`、
@@ -172,7 +173,10 @@ RFC 8288 `Link` 回應標頭。當首頁請求明確偏好 `Accept: text/markdow
 沒有這把 secret，或 secret 與已發布公鑰不符時，仍回傳公鑰且不簽名。私鑰不進版本庫，也不進瀏覽器。
 本站沒有伺服器端爬蟲；Nominatim 查詢由使用者的瀏覽器送出，不會使用這把金鑰。
 `/index.md`、`/llms.txt`、`/auth.md` 與所有 `/.well-known/*` 文件使用
-`Access-Control-Allow-Origin: *`，只允許 GET、HEAD、OPTIONS，且不使用 credentials。
+`Access-Control-Allow-Origin: *`，且不使用 credentials。這些文件只允許 GET、HEAD、OPTIONS。
+`/.well-known/search` 由 Worker 直接回答，沒有對應的靜態檔；只部署 GitHub Pages 時這個路徑會 404。
+它接受 GET、HEAD、OPTIONS 與 QUERY，依公開文件做關鍵字搜尋並回傳 Markdown。
+這個實作沒有開啟 Cloudflare 的 Search for Agents 或 AI Search。若日後在儀表板開啟，可能與 Worker 的回應重疊。
 
 首頁的 `Link` 回應包含：
 
