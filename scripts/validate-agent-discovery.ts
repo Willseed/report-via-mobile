@@ -18,6 +18,7 @@ switch (process.argv[2] ?? 'public') {
 }
 
 const aiCatalog = JSON.parse(readFileSync('.well-known/ai-catalog.json', 'utf8'));
+const poppy = JSON.parse(readFileSync('.well-known/poppy.json', 'utf8'));
 const ardManifest = JSON.parse(readFileSync('.well-known/ard.json', 'utf8'));
 const serverCard = JSON.parse(readFileSync('.well-known/mcp/server-card.json', 'utf8'));
 const skillsIndex = JSON.parse(readFileSync('.well-known/agent-skills/index.json', 'utf8'));
@@ -31,6 +32,7 @@ const expectedWebMcpTools = [
 ];
 
 validateCatalog(aiCatalog);
+validatePoppy(poppy);
 validateCatalog(ardManifest);
 assert.deepEqual(ardManifest, aiCatalog, 'ARD aliases must publish the same entries.');
 validateServerCard(serverCard);
@@ -90,6 +92,16 @@ function withoutLeadingBlankLines(value) {
     break;
   }
   return value.slice(start);
+}
+
+function validatePoppy(document) {
+  assert.equal(document.protocol_version, '0.1');
+  assert.equal(document.organization?.name, '台灣交通違規簡訊報案工具');
+  assert.equal(document.organization?.domain, 'tools.pylot.dev');
+  assert.deepEqual(document.web, {});
+  assert.equal(Object.hasOwn(document, 'auth'), false);
+  assert.equal(Object.hasOwn(document, 'agent'), false);
+  assert.equal(Object.hasOwn(document, 'apis'), false);
 }
 
 function validateCatalog(catalog) {

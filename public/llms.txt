@@ -46,6 +46,7 @@ Agent 請依序使用 `list_violation_types`、`lookup_station`、`set_report_fo
 - Search for Agents：https://tools.pylot.dev/.well-known/search?q={query}
 - Agent Skill：https://tools.pylot.dev/.well-known/agent-skills/report-via-mobile/SKILL.md
 - API catalog：https://tools.pylot.dev/.well-known/api-catalog
+- Personal Agent Protocol：https://tools.pylot.dev/.well-known/poppy.json
 - MCP server-card：https://tools.pylot.dev/.well-known/mcp/server-card.json
 - 授權與資料使用：https://tools.pylot.dev/auth.md
 - 原始碼：https://github.com/Willseed/report-via-mobile

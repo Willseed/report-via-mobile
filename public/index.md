@@ -65,6 +65,7 @@ open_sms_composer 每次都會顯示本次草稿供使用者確認；遠端 Agen
 - [llms.txt](https://tools.pylot.dev/llms.txt)：給語言模型與 Agent 的精簡說明。
 - [Agent Skill](https://tools.pylot.dev/.well-known/agent-skills/report-via-mobile/SKILL.md)：瀏覽器 WebMCP 工具與使用限制。
 - [API catalog](https://tools.pylot.dev/.well-known/api-catalog)：公開文件與發現資源目錄。
+- [Personal Agent Protocol](https://tools.pylot.dev/.well-known/poppy.json)：網站探索文件，只宣告可瀏覽的網站，不提供登入。
 - [MCP server-card](https://tools.pylot.dev/.well-known/mcp/server-card.json)：宣告沒有託管 MCP transport。
 - [授權與資料使用](https://tools.pylot.dev/auth.md)：anonymous/no-credential 的公開使用說明。
 - [原始碼](https://github.com/Willseed/report-via-mobile)：公開專案原始碼。

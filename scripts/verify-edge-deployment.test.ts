@@ -17,6 +17,7 @@ function fixture({
   const homepageBytes = Buffer.from('fixture page');
   const protectedResource = '{"resource":"https://tools.pylot.dev/"}\n';
   const authorizationServer = '{"issuer":"https://tools.pylot.dev/"}\n';
+  const poppy = '{"protocol_version":"0.1"}\n';
   const script = 'window.appReady=true;';
   const manifest = Buffer.from(
     JSON.stringify({
@@ -24,6 +25,7 @@ function fixture({
         '/index.html': '7128efb056b985603356506cddbef5bc75678785',
         '/.well-known/oauth-protected-resource': '74afa088bf9135d944a154d4556f6f10a2199e57',
         '/.well-known/oauth-authorization-server': '701dbb20c82ee441f3bebec0ebf325ab03c4cb30',
+        '/.well-known/poppy.json': 'c82875b4dc3c21713e6cdd8d57dd86caa760edcf',
         '/main-TEST.js': 'f22d31b39c9752ce80133f7b8a91213aeb6b985e',
       },
       dataGroups: persistentLocationCache ? [{ name: 'nominatim-api' }] : [],
@@ -72,6 +74,7 @@ function fixture({
       ['/index.html', homepageBytes],
       ['/.well-known/oauth-protected-resource', Buffer.from(protectedResource)],
       ['/.well-known/oauth-authorization-server', Buffer.from(authorizationServer)],
+      ['/.well-known/poppy.json', Buffer.from(poppy)],
       ['/main-TEST.js', Buffer.from(script)],
     ]),
   };
@@ -109,6 +112,7 @@ function fixture({
       '/.well-known/oauth-authorization-server',
       new Response(authorizationServer, { headers: documentHeaders }),
     ],
+    ['/.well-known/poppy.json', new Response(poppy, { headers: documentHeaders })],
     ['/main-TEST.js', new Response(changedScript ? `${script}changed` : script)],
   ]);
   const markdownResponse = new Response(markdownBody, {
@@ -167,7 +171,7 @@ test('checks the Web Bot Auth directory when the release publishes it', async ()
     responses,
     'application/http-message-signatures-directory+json',
   );
-  assert.equal(await verifyEdgeOnce('https://tools.pylot.dev/', build, fetchImpl), 5);
+  assert.equal(await verifyEdgeOnce('https://tools.pylot.dev/', build, fetchImpl), 6);
 });
 
 test('rejects a Web Bot Auth directory served with the wrong media type', async () => {
@@ -181,7 +185,7 @@ test('rejects a Web Bot Auth directory served with the wrong media type', async 
 
 test('checks Edge bytes against the same release manifest', async () => {
   const { fetchImpl, build } = fixture();
-  assert.equal(await verifyEdgeOnce('https://tools.pylot.dev/', build, fetchImpl), 4);
+  assert.equal(await verifyEdgeOnce('https://tools.pylot.dev/', build, fetchImpl), 5);
 });
 
 test('accepts agent search front matter before the markdown heading', async () => {
@@ -194,7 +198,7 @@ test('accepts agent search front matter before the markdown heading', async () =
     '',
   ].join('\n');
   const { fetchImpl, build } = fixture({ markdownBody });
-  assert.equal(await verifyEdgeOnce('https://tools.pylot.dev/', build, fetchImpl), 4);
+  assert.equal(await verifyEdgeOnce('https://tools.pylot.dev/', build, fetchImpl), 5);
 });
 
 test('rejects inline style allowances even when scripts and PWA bytes are safe', async () => {

@@ -148,6 +148,7 @@ npm start
 - `/.well-known/api-catalog`：公開資源的機器可讀目錄。
 - `/.well-known/ai-catalog.json`：供 ARD／AI Catalog registry 索引的能力清單與代表查詢。
 - `/.well-known/ard.json`：目前 ARD 規格使用的同內容 discovery alias。
+- `/.well-known/poppy.json`：Personal Agent Protocol 網站探索文件。`protocol_version` 為 `0.1`，只宣告 `web: {}`，沒有 `auth.issuer`、登入或對話端點。
 - `/.well-known/oauth-protected-resource`：公開資源的 OAuth Protected Resource Metadata。
 - `/.well-known/oauth-authorization-server`：包含 anonymous/no-credential `agent_auth` registration profile 的 OAuth metadata。
 - `/.well-known/agent-skills/index.json`：機器可讀的使用者能力摘要。
@@ -165,7 +166,8 @@ npm start
 `worker/link-headers.ts` 由 `wrangler.toml` 設定於 `tools.pylot.dev/*`，負責附加首頁的
 RFC 8288 `Link` 回應標頭。當首頁請求明確偏好 `Accept: text/markdown` 時，它會提供
 `/index.md`；若靜態來源沒有公開 dot-directory assets，也會直接提供 ARD manifests、
-`/.well-known/oauth-protected-resource`、`/.well-known/oauth-authorization-server` 與
+`/.well-known/poppy.json`、`/.well-known/oauth-protected-resource`、
+`/.well-known/oauth-authorization-server` 與
 `/.well-known/http-message-signatures-directory` 作為 edge fallback。目錄的媒體類型是
 `application/http-message-signatures-directory+json`。Worker secret `WEB_BOT_AUTH_PRIVATE_JWK`
 為對應的 Ed25519 私鑰 JWK 時，目錄回應會附上 RFC 9421 `Signature` 與 `Signature-Input`
@@ -183,6 +185,7 @@ RFC 8288 `Link` 回應標頭。當首頁請求明確偏好 `Accept: text/markdow
 - `rel="ai-catalog"` → `/.well-known/ai-catalog.json`
 - `rel="ard"` → `/.well-known/ard.json`
 - `rel="api-catalog"` → `/.well-known/api-catalog`
+- `rel="describedby"` → `/.well-known/poppy.json`
 - `rel="describedby"` → `/.well-known/oauth-protected-resource`
 - `rel="service-desc"` → `/.well-known/oauth-authorization-server`
 - `rel="service-desc"` → `/.well-known/agent-skills/index.json`
@@ -196,6 +199,7 @@ RFC 8288 `Link` 回應標頭。當首頁請求明確偏好 `Accept: text/markdow
 本專案沒有受保護的 server-side API、登入流程或 token 發行服務。PRM 宣告公開的
 `public` scope，並指向同源的 authorization-server metadata；其中 `agent_auth` 只描述
 anonymous/no-credential 的公開使用方式，不會核發 OAuth token、API key 或其他 bearer credential。
+`poppy.json` 因此只做網站探索，不宣告 issuer，也不列出 token、revocation、authorization 或 device endpoint。
 MCP server-card 的 `transport` 維持 `null`；工具僅是瀏覽器 WebMCP。
 
 `main` 的 **Deploy to GitHub Pages** workflow 會先執行完整建置、前端測試及 Worker
@@ -232,6 +236,7 @@ repository 發布，部署 App 本身不會建立記錄。
 - `https://tools.pylot.dev/.well-known/api-catalog`
 - `https://tools.pylot.dev/.well-known/ai-catalog.json`
 - `https://tools.pylot.dev/.well-known/ard.json`
+- `https://tools.pylot.dev/.well-known/poppy.json`
 - `https://tools.pylot.dev/.well-known/agent-skills/index.json`
 - `https://tools.pylot.dev/.well-known/http-message-signatures-directory`
 

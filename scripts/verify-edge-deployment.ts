@@ -18,6 +18,7 @@ const SAFE_ASSET_PATH = /^\/[A-Za-z0-9._/-]+$/;
 const REQUIRED_HASHED_DOCUMENTS = new Set([
   '/.well-known/oauth-protected-resource',
   '/.well-known/oauth-authorization-server',
+  '/.well-known/poppy.json',
 ]);
 
 function parseManifest(manifestBytes) {

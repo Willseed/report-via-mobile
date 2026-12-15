@@ -25,7 +25,7 @@ agent:
 - `/.well-known/oauth-protected-resource`
 - `/.well-known/oauth-authorization-server`
 
-這兩份文件描述 anonymous 身分與 no credential。`register_uri` 是本文件的唯讀說明，不接受 POST，也不會核發憑證；`claim_uri` 只是文件錨點，不是 API。
+這兩份文件描述 anonymous 身分與 no credential。`register_uri` 是本文件的唯讀說明，不接受 POST，也不會核發憑證；`claim_uri` 只是文件錨點，不是 API。`/.well-known/poppy.json` 只宣告本站可供一般瀏覽（`web: {}`），沒有 `auth.issuer`，也不提供登入、對話端點或受保護 API。
 
 ## 使用限制
 
@@ -40,5 +40,6 @@ agent:
 - [Markdown 首頁](https://tools.pylot.dev/index.md)
 - [Agent Skill](https://tools.pylot.dev/.well-known/agent-skills/report-via-mobile/SKILL.md)
 - [API catalog](https://tools.pylot.dev/.well-known/api-catalog)
+- [Personal Agent Protocol](https://tools.pylot.dev/.well-known/poppy.json)
 - [MCP server-card](https://tools.pylot.dev/.well-known/mcp/server-card.json)
 - [原始碼](https://github.com/Willseed/report-via-mobile)
