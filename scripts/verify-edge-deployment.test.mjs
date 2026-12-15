@@ -135,9 +135,10 @@ function installSignatureDirectory(build, responses, contentType) {
     '/.well-known/http-message-signatures-directory':
       'bb4ff4d7a18e9dc3bdaae3768a3d716b0a86f463',
   };
-  build.manifestBytes = Buffer.from(JSON.stringify(manifest));
+  const manifestBytes = Buffer.from(JSON.stringify(manifest));
+  build.manifestBytes = manifestBytes;
   build.assets.set(path, Buffer.from(body));
-  responses.set('/ngsw.json', new Response(build.manifestBytes));
+  responses.set('/ngsw.json', new Response(manifestBytes));
   responses.set(path, directoryResponse(body, contentType === 'application/json'));
 }
 
