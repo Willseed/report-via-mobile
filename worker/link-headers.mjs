@@ -175,7 +175,7 @@ export default {
     }
 
     if (url.pathname === AGENT_SEARCH_PATH) {
-      return serveAgentSearch(request, url, PUBLIC_ORIGIN);
+      return serveAgentSearch(request, url);
     }
 
     if (!isSafeMethod(request.method)) {

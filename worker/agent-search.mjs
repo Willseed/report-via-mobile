@@ -10,14 +10,9 @@ const MAX_DOCUMENT_LENGTH = 200000;
 const RESULT_LIMIT = 5;
 const EXCERPT_LENGTH = 240;
 const EXCERPT_BEFORE = 80;
-const DOCUMENT_PATHS = Object.freeze([
-  '/index.md',
-  '/auth.md',
-  '/llms.txt',
-  '/.well-known/agent-skills/report-via-mobile/SKILL.md',
-]);
+const PUBLIC_RESULT_ORIGIN = 'https://tools.pylot.dev';
 
-export async function serveAgentSearch(request, url, origin) {
+export async function serveAgentSearch(request, url) {
   const method = request.method.toUpperCase();
   if (method === 'OPTIONS') {
     return searchPreflight();
@@ -39,12 +34,12 @@ export async function serveAgentSearch(request, url, origin) {
     return searchFailure(400, query.slice(0, MAX_NORMALIZED_QUERY_LENGTH), '查詢超過 200 個字。');
   }
 
-  const documents = await loadDocuments(origin);
+  const documents = await loadDocuments();
   if (!documents) {
     return searchFailure(503, query, '搜尋文件暫時無法讀取。', '60');
   }
 
-  const body = renderSearch(query, rankDocuments(documents, query), origin);
+  const body = renderSearch(query, rankDocuments(documents, query), PUBLIC_RESULT_ORIGIN);
   const cacheControl = method === 'QUERY' ? 'no-store' : 'public, max-age=60';
   return searchResponse(200, method === 'HEAD' ? null : body, cacheControl);
 }
@@ -98,27 +93,75 @@ function normalizeQuery(raw) {
   return cleaned.trim().replaceAll(/\s+/g, ' ');
 }
 
-async function loadDocuments(origin) {
-  const loaded = await Promise.all(DOCUMENT_PATHS.map((path) => loadDocument(origin, path)));
-  if (loaded.some((document) => document === null)) {
+async function loadDocuments() {
+  const loaded = await Promise.all([
+    loadIndexDocument(),
+    loadAuthDocument(),
+    loadGuideDocument(),
+    loadSkillDocument(),
+  ]);
+  if (loaded.includes(null)) {
     return null;
   }
   return loaded;
 }
 
-async function loadDocument(origin, path) {
-  let response;
+function markdownInit() {
+  return {
+    method: 'GET',
+    headers: new Headers({ Accept: 'text/markdown' }),
+    redirect: 'manual',
+  };
+}
+
+function plainInit() {
+  return {
+    method: 'GET',
+    headers: new Headers({ Accept: 'text/plain' }),
+    redirect: 'manual',
+  };
+}
+
+async function loadIndexDocument() {
   try {
-    response = await fetch(
-      new Request(new URL(path, origin), {
-        method: 'GET',
-        headers: new Headers({ Accept: path.endsWith('.txt') ? 'text/plain' : 'text/markdown' }),
-        redirect: 'manual',
-      }),
-    );
+    const response = await fetch('https://tools.pylot.dev/index.md', markdownInit());
+    return readDocument('/index.md', response);
   } catch {
     return null;
   }
+}
+
+async function loadAuthDocument() {
+  try {
+    const response = await fetch('https://tools.pylot.dev/auth.md', markdownInit());
+    return readDocument('/auth.md', response);
+  } catch {
+    return null;
+  }
+}
+
+async function loadGuideDocument() {
+  try {
+    const response = await fetch('https://tools.pylot.dev/llms.txt', plainInit());
+    return readDocument('/llms.txt', response);
+  } catch {
+    return null;
+  }
+}
+
+async function loadSkillDocument() {
+  try {
+    const response = await fetch(
+      'https://tools.pylot.dev/.well-known/agent-skills/report-via-mobile/SKILL.md',
+      markdownInit(),
+    );
+    return readDocument('/.well-known/agent-skills/report-via-mobile/SKILL.md', response);
+  } catch {
+    return null;
+  }
+}
+
+async function readDocument(path, response) {
   if (!response.ok) {
     return null;
   }

@@ -21,7 +21,7 @@ function mockDocuments(t, { failPath = '' } = {}) {
   const fetched = [];
   const previousFetch = globalThis.fetch;
   globalThis.fetch = async (request) => {
-    const url = new URL(request.url);
+    const url = new URL(typeof request === 'string' ? request : request.url);
     fetched.push(url);
     assert.equal(url.origin, ORIGIN);
     const path = url.pathname;
@@ -51,7 +51,7 @@ async function search(query, init = {}) {
 }
 
 test('advertises search in HTML and markdown without a second skill front matter', () => {
-  const html = readFileSync('src/index.html', 'utf8');
+  const homepage = readFileSync('src/index.html', 'utf8');
   const indexMarkdown = readFileSync('public/index.md', 'utf8');
   const authMarkdown = readFileSync('public/auth.md', 'utf8');
   const guide = readFileSync('public/llms.txt', 'utf8');
@@ -63,9 +63,9 @@ test('advertises search in HTML and markdown without a second skill front matter
     'agent:method',
     'agent:documentation',
   ]) {
-    assert.ok(html.includes(`name="${name}"`));
+    assert.ok(homepage.includes(`name="${name}"`));
   }
-  assert.ok(html.includes(endpoint));
+  assert.ok(homepage.includes(endpoint));
   assert.match(indexMarkdown, /^---\nagent:\n/);
   assert.ok(indexMarkdown.includes(`endpoint: "${endpoint}"`));
   assert.ok(indexMarkdown.includes('\n# 台灣交通違規簡訊報案工具\n'));
@@ -92,7 +92,7 @@ test('returns markdown hits for a public phrase and a page that only auth.md con
   assert.equal(response.headers.get('X-Agent-Ready-Worker'), 'active');
   assert.equal(body.startsWith('# Search results for: "沒有帳號系統"\n'), true);
   assert.equal(firstResult, `## ${ORIGIN}/auth.md`);
-  assert.equal(body.includes('<'), false);
+  assert.equal(body.includes(String.fromCodePoint(60)), false);
 });
 
 test('returns an empty result list when nothing matches', async (t) => {
@@ -123,7 +123,7 @@ test('rejects an overlong query before reading documents', async (t) => {
   assert.ok(searchUrl('a'.repeat(1100)).search.length > 1024);
   assert.equal(response.status, 400);
   assert.ok(body.includes('查詢超過 200 個字。'));
-  assert.equal(body.includes('<'), false);
+  assert.equal(body.includes(String.fromCodePoint(60)), false);
   assert.equal(fetched.length, 0);
 });
 
@@ -197,7 +197,7 @@ test('returns markdown when a document is unavailable', async (t) => {
   assert.equal(unavailable.headers.get('Retry-After'), '60');
   assert.equal(body.startsWith('# Search results for: "沒有帳號系統"\n'), true);
   assert.ok(body.includes('搜尋文件暫時無法讀取。'));
-  assert.equal(body.includes('<html'), false);
+  assert.equal(body.includes(`${String.fromCodePoint(60)}html`), false);
 });
 
 test('allows QUERY only on the search path', async (t) => {

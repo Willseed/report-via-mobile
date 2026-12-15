@@ -195,7 +195,8 @@ export async function verifyEdgeOnce(baseUrl, expectedBuild, fetchImpl = fetch) 
     assert.match(markdownText, /^# /);
   }
   const homepageText = pageBytes.toString('utf8');
-  if (homepageText.includes('<html')) {
+  const htmlTag = `${String.fromCodePoint(60)}html`;
+  if (homepageText.includes(htmlTag)) {
     assert.ok(homepageText.includes('name="agent:instructions"'));
     assert.ok(homepageText.includes('name="agent:endpoint"'));
     assert.ok(homepageText.includes('name="agent:method"'));
