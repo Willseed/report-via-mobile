@@ -7,17 +7,19 @@
   Access-Control-Allow-Origin: *
   Access-Control-Allow-Methods: GET, HEAD, OPTIONS
   Access-Control-Allow-Headers: Content-Type
-  Link: </>; rel="canonical"; type="text/html", </.well-known/ai-catalog.json>; rel="ai-catalog"; type="application/json", </.well-known/ard.json>; rel="ard"; type="application/json", </.well-known/api-catalog>; rel="api-catalog"; type="application/linkset+json", </.well-known/poppy.json>; rel="describedby"; type="application/json", </.well-known/oauth-protected-resource>; rel="describedby"; type="application/json", </.well-known/oauth-authorization-server>; rel="service-desc"; type="application/json", </.well-known/agent-skills/index.json>; rel="service-desc"; type="application/json", </.well-known/mcp/server-card.json>; rel="service-desc"; type="application/json", </llms.txt>; rel="alternate"; type="text/plain", </auth.md>; rel="service-doc"; type="text/markdown"
+  Link: <https://tools.pylot.dev/>; rel="canonical"; type="text/html", </.well-known/ai-catalog.json>; rel="ai-catalog"; type="application/json", </.well-known/ard.json>; rel="ard"; type="application/json", </.well-known/api-catalog>; rel="api-catalog"; type="application/linkset+json", </.well-known/poppy.json>; rel="describedby"; type="application/json", </.well-known/oauth-protected-resource>; rel="describedby"; type="application/json", </.well-known/oauth-authorization-server>; rel="service-desc"; type="application/json", </.well-known/agent-skills/index.json>; rel="service-desc"; type="application/json", </.well-known/mcp/server-card.json>; rel="service-desc"; type="application/json", </llms.txt>; rel="alternate"; type="text/plain", </auth.md>; rel="service-doc"; type="text/markdown"
 /llms.txt
   Content-Type: text/plain; charset=utf-8
   Access-Control-Allow-Origin: *
   Access-Control-Allow-Methods: GET, HEAD, OPTIONS
   Access-Control-Allow-Headers: Content-Type
+  X-Robots-Tag: noindex
 /auth.md
   Content-Type: text/markdown; charset=utf-8
   Access-Control-Allow-Origin: *
   Access-Control-Allow-Methods: GET, HEAD, OPTIONS
   Access-Control-Allow-Headers: Content-Type
+  X-Robots-Tag: noindex
 /.well-known/ai-catalog.json
   Content-Type: application/json; charset=utf-8
 /.well-known/ard.json
@@ -43,3 +45,4 @@
   Access-Control-Allow-Methods: GET, HEAD, OPTIONS
   Access-Control-Allow-Headers: Content-Type
   Cache-Control: public, max-age=3600
+  X-Robots-Tag: noindex

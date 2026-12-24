@@ -67,6 +67,7 @@ function fixture({
   const documentHeaders = {
     'Content-Type': 'application/json; charset=utf-8',
     'X-Agent-Ready-Worker': 'active',
+    'X-Robots-Tag': 'noindex',
   };
   const build = {
     manifestBytes: manifest,
@@ -94,7 +95,24 @@ function fixture({
         },
       }),
     ],
-    ['/auth.md', new Response('# Auth\n', { headers: { 'Content-Type': 'text/markdown' } })],
+    [
+      '/index.md',
+      new Response(markdownBody, {
+        headers: {
+          'Content-Type': 'text/markdown; charset=utf-8',
+          Link: `${String.fromCodePoint(60)}https://tools.pylot.dev/${String.fromCodePoint(62)}; rel="canonical"; type="text/html"`,
+        },
+      }),
+    ],
+    [
+      '/auth.md',
+      new Response('# Auth\n', {
+        headers: {
+          'Content-Type': 'text/markdown',
+          'X-Robots-Tag': 'noindex',
+        },
+      }),
+    ],
     ['/ngsw.json', new Response(manifest)],
     [
       '/ngsw-worker.js',
@@ -160,6 +178,7 @@ function directoryResponse(body, jsonType) {
     headers: {
       'Content-Type': 'application/http-message-signatures-directory+json',
       'X-Agent-Ready-Worker': 'active',
+      'X-Robots-Tag': 'noindex',
     },
   });
 }
@@ -359,3 +378,19 @@ for (const value of [null, 'unsafe-none']) {
     );
   });
 }
+
+void test('rejects index.md without canonical link and auth.md without noindex', async () => {
+  const missingCanonical = fixture();
+  missingCanonical.responses.get('/index.md').headers.delete('Link');
+  await assert.rejects(
+    verifyEdgeOnce('https://tools.pylot.dev/', missingCanonical.build, missingCanonical.fetchImpl),
+    /must declare canonical link/,
+  );
+
+  const missingNoindex = fixture();
+  missingNoindex.responses.get('/auth.md').headers.delete('X-Robots-Tag');
+  await assert.rejects(
+    verifyEdgeOnce('https://tools.pylot.dev/', missingNoindex.build, missingNoindex.fetchImpl),
+    /must set X-Robots-Tag: noindex/,
+  );
+});

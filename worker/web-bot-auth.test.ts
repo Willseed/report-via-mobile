@@ -57,6 +57,7 @@ test('publishes the Ed25519 directory without a private key', async (t) => {
   assert.equal(response.headers.get('Access-Control-Allow-Methods'), 'GET, HEAD, OPTIONS');
   assert.equal(response.headers.get('Access-Control-Allow-Credentials'), null);
   assert.equal(response.headers.get('X-Agent-Ready-Worker'), 'active');
+  assert.equal(response.headers.get('X-Robots-Tag'), 'noindex');
   assert.equal(response.headers.get('Signature'), null);
   assert.equal(response.headers.get('Signature-Input'), null);
   assert.equal(signingKey.kty, 'OKP');

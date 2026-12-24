@@ -90,6 +90,7 @@ test('returns markdown hits for a public phrase and a page that only auth.md con
   assert.equal(response.headers.get('Access-Control-Allow-Methods'), 'GET, HEAD, OPTIONS, QUERY');
   assert.equal(response.headers.get('Cache-Control'), 'public, max-age=60');
   assert.equal(response.headers.get('X-Agent-Ready-Worker'), 'active');
+  assert.equal(response.headers.get('X-Robots-Tag'), 'noindex');
   assert.equal(body.startsWith('# Search results for: "沒有帳號系統"\n'), true);
   assert.equal(firstResult, `## ${ORIGIN}/auth.md`);
   assert.equal(body.includes(String.fromCodePoint(60)), false);
