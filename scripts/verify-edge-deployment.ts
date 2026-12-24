@@ -144,6 +144,23 @@ function assertCrossOriginIsolation(response, label) {
   );
 }
 
+function assertSearchIndexingHeaders(response, label, { canonical, noindex }) {
+  if (canonical) {
+    const expectedLink = `${String.fromCodePoint(60)}${canonical}${String.fromCodePoint(62)}; rel="canonical"`;
+    const linkHeader = (response.headers.get('link') ?? '').toLowerCase();
+    assert.ok(
+      linkHeader.includes(expectedLink.toLowerCase()),
+      `${label} must declare canonical link ${canonical}.`,
+    );
+  }
+  const robots = response.headers.get('x-robots-tag');
+  if (noindex) {
+    assert.equal(robots?.toLowerCase(), 'noindex', `${label} must set X-Robots-Tag: noindex.`);
+  } else {
+    assert.equal(robots, null, `${label} must not set X-Robots-Tag.`);
+  }
+}
+
 export async function verifyEdgeOnce(baseUrl, expectedBuild, fetchImpl = fetch) {
   const siteUrl = new URL(baseUrl);
   assert.equal(siteUrl.protocol, 'https:', 'Edge verification requires an HTTPS origin.');
@@ -167,6 +184,7 @@ export async function verifyEdgeOnce(baseUrl, expectedBuild, fetchImpl = fetch) 
   }
   assertHardenedCsp(page, 'Homepage');
   assertCrossOriginIsolation(page, 'Homepage');
+  assertSearchIndexingHeaders(page, 'Homepage', { canonical: null, noindex: false });
   assert.equal(page.headers.get('x-frame-options')?.toUpperCase(), 'DENY');
   assert.equal(page.headers.get('x-content-type-options')?.toLowerCase(), 'nosniff');
 
@@ -204,8 +222,16 @@ export async function verifyEdgeOnce(baseUrl, expectedBuild, fetchImpl = fetch) 
     assert.ok(homepageText.includes('https://tools.pylot.dev/.well-known/search?q={query}'));
   }
 
+  const { response: indexMarkdown } = await readResponse(origin, '/index.md', fetchImpl);
+  assert.match(indexMarkdown.headers.get('content-type') ?? '', /text\/markdown/i);
+  assertSearchIndexingHeaders(indexMarkdown, '/index.md', {
+    canonical: origin.href,
+    noindex: false,
+  });
+
   const { response: auth } = await readResponse(origin, '/auth.md', fetchImpl);
   assert.match(auth.headers.get('content-type') ?? '', /text\/markdown/i);
+  assertSearchIndexingHeaders(auth, '/auth.md', { canonical: null, noindex: true });
 
   const { bytes: manifestBytes } = await readResponse(origin, '/ngsw.json', fetchImpl);
   assert.ok(manifestBytes.equals(expectedBuild.manifestBytes), 'Edge still serves a different build.');
@@ -240,6 +266,7 @@ export async function verifyEdgeOnce(baseUrl, expectedBuild, fetchImpl = fetch) 
     if (REQUIRED_HASHED_DOCUMENTS.has(path)) {
       assert.equal(response.headers.get('x-agent-ready-worker'), 'active');
       assert.match(response.headers.get('content-type') ?? '', /application\/json/i);
+      assertSearchIndexingHeaders(response, path, { canonical: null, noindex: true });
     }
     if (path === '/.well-known/http-message-signatures-directory') {
       assert.equal(
@@ -248,6 +275,7 @@ export async function verifyEdgeOnce(baseUrl, expectedBuild, fetchImpl = fetch) 
         `${path} must be served as application/http-message-signatures-directory+json.`,
       );
       assert.equal(response.headers.get('x-agent-ready-worker'), 'active');
+      assertSearchIndexingHeaders(response, path, { canonical: null, noindex: true });
       const directory = JSON.parse(bytes.toString('utf8'));
       const signingKey = directory.keys?.at(0);
       assert.equal(signingKey?.kty, 'OKP');

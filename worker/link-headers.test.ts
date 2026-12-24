@@ -330,7 +330,13 @@ test('serves the markdown homepage when text markdown is preferred', async (t) =
   assert.equal(requestedPath, '/index.md');
   assert.equal(response.headers.get('Content-Type'), 'text/markdown; charset=utf-8');
   assert.equal(response.headers.get('Content-Location'), '/index.md');
-  assert.match(response.headers.get('Link') ?? '', /rel="canonical"/);
+  assert.equal(
+    (response.headers.get('Link') ?? '').includes(
+      `${String.fromCodePoint(60)}https://tools.pylot.dev/${String.fromCodePoint(62)}; rel="canonical"; type="text/html"`,
+    ),
+    true,
+  );
+  assert.equal(response.headers.get('X-Robots-Tag'), null);
   assert.equal(await response.text(), '# 簡訊報案工具');
 });
 
@@ -399,6 +405,52 @@ test('returns the same markdown body for the homepage negotiation and index.md',
   );
 
   assert.equal(await negotiatedResponse.text(), await directResponse.text());
+  assert.equal(
+    (directResponse.headers.get('Link') ?? '').includes(
+      `${String.fromCodePoint(60)}https://tools.pylot.dev/${String.fromCodePoint(62)}; rel="canonical"; type="text/html"`,
+    ),
+    true,
+  );
+  assert.equal(directResponse.headers.get('X-Robots-Tag'), null);
+});
+
+void test('sets X-Robots-Tag noindex only on non-webpage agent documents and keeps sitemap canonical', async (t) => {
+  mockFetch(t, async () => new Response('document'));
+
+  for (const path of ['/', '/index.html', '/index.md']) {
+    const response = await worker.fetch(new Request(`https://tools.pylot.dev${path}`));
+    assert.equal(response.headers.get('X-Robots-Tag'), null, `${path} should not set noindex`);
+  }
+
+  for (const path of [
+    '/llms.txt',
+    '/auth.md',
+    '/.well-known/ai-catalog.json',
+    '/.well-known/ard.json',
+    '/.well-known/poppy.json',
+    '/.well-known/api-catalog',
+    '/.well-known/oauth-protected-resource',
+    '/.well-known/oauth-authorization-server',
+    '/.well-known/agent-skills/index.json',
+    '/.well-known/agent-skills/report-via-mobile/SKILL.md',
+    '/.well-known/mcp/server-card.json',
+    '/.well-known/http-message-signatures-directory',
+  ]) {
+    const response = await worker.fetch(new Request(`https://tools.pylot.dev${path}`));
+    assert.equal(
+      response.headers.get('X-Robots-Tag'),
+      'noindex',
+      `${path} should return X-Robots-Tag: noindex`,
+    );
+  }
+
+  const sitemap = readFileSync('public/sitemap.xml', 'utf8');
+  const locUrls = sitemap
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line.includes('https://'))
+    .map((line) => line.slice(line.indexOf('https://'), line.lastIndexOf(String.fromCodePoint(60))));
+  assert.deepEqual(locUrls, ['https://tools.pylot.dev/']);
 });
 
 test('adds public CORS headers to agent documents and supports preflight', async (t) => {

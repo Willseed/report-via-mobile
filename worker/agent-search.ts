@@ -287,6 +287,7 @@ function searchHeaders(cacheControl) {
     'Cache-Control': cacheControl,
     'Content-Type': MARKDOWN_TYPE,
     'X-Agent-Ready-Worker': 'active',
+    'X-Robots-Tag': 'noindex',
   });
 }
 

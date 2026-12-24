@@ -143,6 +143,7 @@ function directoryHeaders(cacheControl) {
     'Cache-Control': cacheControl,
     'Content-Type': DIRECTORY_MEDIA_TYPE,
     'X-Agent-Ready-Worker': 'active',
+    'X-Robots-Tag': 'noindex',
   });
   headers.set('Access-Control-Allow-Origin', '*');
   headers.set('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');

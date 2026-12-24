@@ -148,7 +148,7 @@ const DISCOVERY_LINKS = [
 
 const MARKDOWN_DISCOVERY_LINKS = [
   {
-    target: '/',
+    target: `${PUBLIC_ORIGIN}/`,
     rel: 'canonical',
     type: WEB_PAGE_MEDIA_TYPE,
   },
@@ -156,6 +156,7 @@ const MARKDOWN_DISCOVERY_LINKS = [
 ];
 
 const CORS_DOCUMENT_PATHS = new Set(['/auth.md', '/index.md', '/llms.txt']);
+const NON_INDEXABLE_DOCUMENT_PATHS = new Set(['/auth.md', '/llms.txt']);
 
 const STATIC_CONTENT_TYPES = new Map([
   [AI_CATALOG_PATH, 'application/json; charset=utf-8'],
@@ -250,6 +251,14 @@ export default {
       await setHtmlContentSecurityPolicy(response, headers, request.method);
     }
 
+    if (url.pathname === MARKDOWN_HOMEPAGE_PATH) {
+      setLinkHeader(headers, MARKDOWN_DISCOVERY_LINKS);
+    }
+
+    if (isNonIndexablePath(url.pathname)) {
+      headers.set('X-Robots-Tag', 'noindex');
+    }
+
     return cloneResponse(response, headers);
   },
 };
@@ -321,6 +330,10 @@ function isCorsDocumentPath(pathname) {
   return CORS_DOCUMENT_PATHS.has(pathname) || pathname.startsWith('/.well-known/');
 }
 
+function isNonIndexablePath(pathname) {
+  return NON_INDEXABLE_DOCUMENT_PATHS.has(pathname) || pathname.startsWith('/.well-known/');
+}
+
 function shouldServeMarkdownHomepage(request, pathname) {
   return HOMEPAGE_PATHS.has(pathname) && prefersMarkdown(request.headers.get('Accept'));
 }
@@ -350,6 +363,7 @@ function serveStaticDocument(request, pathname) {
     'Cache-Control': document.cacheControl ?? 'max-age=600',
     'Content-Type': document.contentType,
     'X-Agent-Ready-Worker': 'active',
+    'X-Robots-Tag': 'noindex',
   });
 
   if (document.allowCrossOrigin) {
